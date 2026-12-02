@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-02
+
+### Changed
+
+- Update pnpm to `12.23.0` in the extension and its Node.js test fixture.
+- Update `ignore` to `7.0.17` and VS Code type definitions to `1.146.0`. Update React Virtual to `3.14.31`, Vite to `8.4.0`, and Vitest with V8 coverage to `5.1.2`.
+
 ## [1.3.1] - 2026-11-20
 
 ### Changed
