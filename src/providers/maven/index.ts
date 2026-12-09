@@ -29,6 +29,7 @@ import {
 } from '../provider.js';
 import {
   fetchMavenMetadata,
+  fetchMavenVersionMetadata,
   fetchMavenVersions,
   searchMavenCentral,
 } from '../shared/mavenCentral.js';
@@ -212,6 +213,15 @@ export class MavenProvider implements EcosystemProvider {
     signal?: AbortSignal,
   ): Promise<Map<string, VersionInfo>> {
     return fetchMavenVersions(names, 'maven', ctx, signal);
+  }
+
+  fetchVersionMetadata(
+    name: string,
+    version: string,
+    ctx: ProviderContext,
+    signal?: AbortSignal,
+  ) {
+    return fetchMavenVersionMetadata(name, version, 'maven', ctx, signal);
   }
 
   async fetchMetadata(

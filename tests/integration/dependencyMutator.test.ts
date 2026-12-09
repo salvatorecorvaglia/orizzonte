@@ -20,6 +20,7 @@ import type { Dependency } from '../../src/core/types.js';
 import { createProviderContext } from '../../src/core/workspace.js';
 import { GradleProvider } from '../../src/providers/gradle/index.js';
 import { MavenProvider } from '../../src/providers/maven/index.js';
+import { dependencyKey } from '../../src/providers/provider.js';
 import { DependencyMutator } from '../../src/ui/dependencyMutator.js';
 import { TerminalRunner } from '../../src/ui/terminalRunner.js';
 
@@ -53,7 +54,7 @@ const provider = new MavenProvider();
 
 function guavaDep(manifestPath: string): Dependency {
   return {
-    key: 'k',
+    key: dependencyKey(manifestPath, 'prod', 'com.google.guava:guava'),
     name: 'com.google.guava:guava',
     ecosystem: 'maven',
     scope: 'prod',
@@ -121,7 +122,7 @@ describe('DependencyMutator', () => {
     const priorEdit = new vscode.WorkspaceEdit();
     priorEdit.insert(
       uri,
-      new vscode.Position(0, 0),
+      new vscode.Position(1, 0),
       '<!-- work in progress -->\n',
     );
     assert.ok(await vscode.workspace.applyEdit(priorEdit));

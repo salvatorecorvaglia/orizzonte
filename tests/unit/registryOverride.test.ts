@@ -93,6 +93,16 @@ describe('resolveRegistryOverride', () => {
 });
 
 describe('resolveRegistryAuthHeaders', () => {
+  it('does not send credentials to an HTTP registry', () => {
+    expect(
+      resolveRegistryAuthHeaders(
+        { node: { url: 'http://registry.internal', tokenEnvVar: 'TOKEN' } },
+        'node',
+        { TOKEN: 'fixture' },
+      ),
+    ).toBeUndefined();
+  });
+
   it('returns undefined when no override is configured', () => {
     expect(resolveRegistryAuthHeaders({}, 'cargo')).toBeUndefined();
   });

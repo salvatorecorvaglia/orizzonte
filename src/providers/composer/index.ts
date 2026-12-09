@@ -227,10 +227,20 @@ export class ComposerProvider implements EcosystemProvider {
     );
   }
 
+  fetchVersionMetadata(
+    name: string,
+    version: string,
+    ctx: ProviderContext,
+    signal?: AbortSignal,
+  ): Promise<PackageMeta | undefined> {
+    return this.fetchMetadata(name, ctx, signal, version);
+  }
+
   async fetchMetadata(
     name: string,
     ctx: ProviderContext,
     signal?: AbortSignal,
+    requestedVersion?: string,
   ): Promise<PackageMeta | undefined> {
     if (!this.isValidPackageName(name)) return undefined;
 
@@ -239,6 +249,7 @@ export class ComposerProvider implements EcosystemProvider {
       'meta',
       ctx.registryOverride('composer') ?? DEFAULT_REPO,
       name,
+      requestedVersion ?? 'latest',
     );
 
     return fetchMetadataWithCache(
@@ -250,7 +261,13 @@ export class ComposerProvider implements EcosystemProvider {
           `${repo}/p2/${encodePackageName(name)}.json`,
           { signal, headers: ctx.registryAuthHeaders('composer') },
         );
-        const latest = response.packages[name]?.[0];
+        const latest = requestedVersion
+          ? response.packages[name]?.find(
+              (entry) =>
+                entry.version.replace(/^v(?=\d)/, '') ===
+                requestedVersion.replace(/^v(?=\d)/, ''),
+            )
+          : response.packages[name]?.[0];
         if (!latest) return undefined;
 
         const repository = normalizeRepositoryUrl(latest.source?.url);

@@ -48,6 +48,7 @@ interface Props {
     manifestPath: string,
   ) => void;
   onClose: () => void;
+  onSearchInvalidated?: () => void;
 }
 
 const DEBOUNCE_MS = 300;
@@ -66,6 +67,7 @@ export function SearchInstall({
   onInstall,
   onUninstall,
   onClose,
+  onSearchInvalidated,
 }: Props) {
   const [query, setQuery] = useState('');
   const [ecosystem, setEcosystem] = useState<Ecosystem | 'all'>('all');
@@ -73,6 +75,7 @@ export function SearchInstall({
   const [targetManifest, setTargetManifest] = useState<string>(
     groups[0]?.manifestPath ?? '',
   );
+  const debounce = useRef<ReturnType<typeof setTimeout>>(undefined);
   const inputRef = useRef<HTMLInputElement>(null);
   // Focus lands in the search box on open and goes back where it came from on
   // close — the same contract as the detail drawer.
@@ -98,8 +101,11 @@ export function SearchInstall({
     const trimmed = query.trim();
     if (trimmed.length < 2) return;
 
-    const timer = setTimeout(() => onSearch(trimmed, ecosystem), DEBOUNCE_MS);
-    return () => clearTimeout(timer);
+    debounce.current = setTimeout(
+      () => onSearch(trimmed, ecosystem),
+      DEBOUNCE_MS,
+    );
+    return () => clearTimeout(debounce.current);
   }, [query, ecosystem, onSearch]);
 
   /*
@@ -115,6 +121,7 @@ export function SearchInstall({
     const trimmed = query.trim();
     if (trimmed.length < 2) return;
     event.preventDefault();
+    clearTimeout(debounce.current);
     onSearch(trimmed, ecosystem);
   };
 
@@ -144,7 +151,10 @@ export function SearchInstall({
               placeholder="Search registries to install a new package…"
               value={query}
               aria-label="Search registries"
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                onSearchInvalidated?.();
+                setQuery(event.target.value);
+              }}
               onKeyDown={handleQueryKeyDown}
             />
           </div>

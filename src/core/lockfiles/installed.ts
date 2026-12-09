@@ -57,10 +57,18 @@ export async function readInstalledVersions(
     (reader, text, absolutePath) => {
       const index = reader.resolved(text);
       return index && index.all.size > 0
-        ? { index, lockDir: path.dirname(absolutePath) }
+        ? { index, lockDir: path.dirname(absolutePath), file: reader.file }
         : undefined;
     },
     ctx.lockfileMemo && { store: ctx.lockfileMemo, namespace: 'installed' },
+    ({ index, lockDir, file }) => {
+      if (file !== 'package-lock.json') return true;
+      const importer = path
+        .relative(lockDir, manifestDir)
+        .split(path.sep)
+        .join('/');
+      return !importer || index.importer?.(importer) !== undefined;
+    },
   );
   if (!found) {
     for (const want of wants) {
@@ -84,17 +92,10 @@ export async function readInstalledVersions(
   const index = found.index.importer
     ? { ...found.index, importer: () => entries }
     : found.index;
-  for (const want of wants) {
-    if (!want.dependency) continue;
-    const resolution = resolveVersion(index, importer, want, ecosystem);
-    want.dependency.versionResolution = resolution;
-    want.dependency.installed = resolution.version;
-    want.dependency.installedIsApproximate = resolution.confidence !== 'exact';
-  }
   return chooseVersions(index, importer, wants, ecosystem);
 }
 
-/** The pure half of `readInstalledVersions`, for the tests. */
+/** Builds the compatibility map and records per-declaration evidence when requested. */
 export function chooseVersions(
   index: ResolvedIndex,
   importer: string,
@@ -106,6 +107,12 @@ export function chooseVersions(
 
   for (const want of wants) {
     const resolution = resolveVersion(index, importer, want, ecosystem);
+    if (want.dependency) {
+      want.dependency.versionResolution = resolution;
+      want.dependency.installed = resolution.version;
+      want.dependency.installedIsApproximate =
+        resolution.confidence !== 'exact';
+    }
     if (resolution.version) result.set(want.name, resolution.version);
     else result.delete(want.name);
   }

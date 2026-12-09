@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Show persistent status when manifest discovery reaches a limit, files cannot be read, or registry data is unavailable. Include those states in exported reports.
+- Add a multi-root workspace benchmark that measures scan time, lockfile reads, registry requests, and retained heap.
+
+### Changed
+
+- Check license policy against exact resolved versions when supported by registry metadata. Mark entries without version-specific evidence as unverified.
+- Keep row actions in view in narrow webviews and use host-reported mutation capabilities to disable unsupported actions.
+- Install Chromium in CI using the Playwright version resolved by the pnpm lockfile.
+- Bound registry response reads and persistent cache writes by size.
+
+### Fixed
+
+- Preserve Gradle artifact classifiers and extensions when updating a dependency version.
+- Require matching importer evidence before attributing an npm workspace lockfile to a nested project, including when several projects share the cached lockfile.
+- Isolate malformed manifests so healthy projects still appear, and apply the manifest limit after filtering ignored paths.
+- Reject direct manifest edits when the dependency declaration has changed since the scan.
+- Clear obsolete registry search results when the query changes and discard inspection replies from superseded scans.
+
+### Security
+
+- Recognize private registry mappings in Yarn configuration and keep those package names out of public lookups.
+- Restrict registry bearer tokens to HTTPS.
+- Check package source before automatic installation and again before dispatch. Support matching scoped npm registries and require manual installation when a custom source cannot be verified.
+
 ## [1.3.2] - 2026-12-02
 
 ### Changed

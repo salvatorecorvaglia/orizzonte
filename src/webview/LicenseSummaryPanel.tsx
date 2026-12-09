@@ -61,9 +61,8 @@ export function LicenseSummaryPanel({
       }
     >
       <p className="muted">
-        Licenses reported for current registry releases; they may differ from
-        the versions installed in this workspace. Private and local sources are
-        not queried.
+        Licenses are checked for exact resolved versions when version-specific
+        registry metadata is available. Other entries are unverified.
       </p>
       {loading && !summary && (
         <div className="empty empty--inline">Checking package licenses…</div>
@@ -89,7 +88,7 @@ export function LicenseSummaryPanel({
         <div className="search-result" key={group.license ?? '\u0000unknown'}>
           <div className="search-result__info">
             <div className="search-result__name">
-              <span>{group.license ?? 'Unknown license'}</span>
+              <span>{group.license ?? 'Unverified license'}</span>
               {/*
                 Not the vulnerability red: a license your policy disallows is a
                 policy fact, not an advisory, and this marker used to disagree

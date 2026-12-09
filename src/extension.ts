@@ -149,7 +149,9 @@ export function activate(context: vscode.ExtensionContext): OrizzonteApi {
 
       if (result.summary.stale) {
         vscode.window.setStatusBarMessage(
-          '$(cloud-offline) Orizzonte: showing cached data — registries unreachable',
+          result.summary.registryUnavailable
+            ? '$(cloud-offline) Orizzonte: registry data unavailable'
+            : '$(cloud-offline) Orizzonte: showing cached data — registries unreachable',
           5000,
         );
       }

@@ -11,6 +11,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Toolchain } from '../../src/core/types.js';
 import { CargoProvider } from '../../src/providers/cargo/index.js';
+import { GradleProvider } from '../../src/providers/gradle/index.js';
 import { MavenProvider } from '../../src/providers/maven/index.js';
 import { PythonProvider } from '../../src/providers/python/index.js';
 import { findDep, makeContext } from './helpers.js';
@@ -354,4 +355,21 @@ describe('Maven POM edits', () => {
     expect(spring.declared).toBe(`\${spring.version}`);
     expect(spring.installed).toBeUndefined();
   });
+});
+
+it('changes only the version of a Gradle artifact with a classifier and extension', async () => {
+  const gradle = new GradleProvider();
+  const text =
+    'dependencies { implementation("sample:widget:1.2.3:tests@zip") }';
+  const parsed = await gradle.parse('/p/build.gradle.kts', text, makeContext());
+  expect(parsed.dependencies[0]?.declared).toBe('1.2.3');
+  expect(
+    gradle.editManifest(text, {
+      kind: 'update',
+      name: 'sample:widget',
+      version: '2.0.0',
+      scope: 'prod',
+      declaration: 'implementation',
+    }),
+  ).toBe(text.replace('1.2.3', '2.0.0'));
 });

@@ -615,7 +615,22 @@ export function Toolbar({
               {summary.auditSkipped} not audited
             </span>
           )}
-          {summary.stale && (
+          {summary.discoveryTruncated && (
+            <span className="toolbar__kpi">
+              {summary.discoveryBudgetReached
+                ? 'manifest candidate limit reached'
+                : 'manifest scan limit reached'}
+            </span>
+          )}
+          {!!summary.unreadableManifestCount && (
+            <span className="toolbar__kpi">
+              {summary.unreadableManifestCount} unreadable manifest(s)
+            </span>
+          )}
+          {summary.registryUnavailable && (
+            <span className="toolbar__kpi">registry data unavailable</span>
+          )}
+          {summary.stale && !summary.registryUnavailable && (
             <span className="toolbar__kpi" title="Registries were unreachable">
               cached
             </span>

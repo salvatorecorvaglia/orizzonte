@@ -11,7 +11,8 @@ export {maxVersion,maxSatisfying,registryConstraint,classifyUpdate} from './src/
 export {npmLockfile} from './src/core/lockfiles/npm.ts';
 export {uvLockfile} from './src/core/lockfiles/python.ts';
 export {TtlCache} from './src/core/cache.ts';
-export {HttpClient} from './src/core/http.ts';`,
+export {HttpClient} from './src/core/http.ts';
+export {Scanner} from './src/core/scanner.ts';`,
     resolveDir: process.cwd(),
   },
   bundle: true,
@@ -19,10 +20,57 @@ export {HttpClient} from './src/core/http.ts';`,
   platform: 'node',
   format: 'cjs',
   mainFields: ['module', 'main'],
+  external: ['vscode'],
 });
 const module = { exports: {} };
+const roots = ['/fixture/one', '/fixture/two'];
+const fixtures = new Map();
+for (const root of roots) {
+  const members = Object.fromEntries(
+    Array.from({ length: 100 }, (_, index) => [
+      `packages/member-${index}`,
+      { dependencies: { widget: '^1.0.0' } },
+    ]),
+  );
+  fixtures.set(
+    `${root}/package.json`,
+    JSON.stringify({
+      name: root.split('/').pop(),
+      workspaces: ['packages/*'],
+    }),
+  );
+  for (const [member, manifest] of Object.entries(members)) {
+    fixtures.set(`${root}/${member}/package.json`, JSON.stringify(manifest));
+  }
+  fixtures.set(
+    `${root}/package-lock.json`,
+    JSON.stringify({
+      lockfileVersion: 3,
+      packages: {
+        '': {},
+        ...members,
+        'node_modules/widget': { version: '1.2.3' },
+      },
+    }),
+  );
+}
+const rootFor = (file) =>
+  roots.find((root) => file === root || file.startsWith(`${root}/`));
+const uri = (fsPath) => ({ fsPath });
+const vscode = {
+  Uri: { file: uri },
+  workspace: {
+    findFiles: async () =>
+      [...fixtures.keys()]
+        .filter((name) => name.endsWith('/package.json'))
+        .map(uri),
+    getConfiguration: () => ({ get: (_key, fallback) => fallback }),
+    getWorkspaceFolder: ({ fsPath }) => ({ uri: uri(rootFor(fsPath)) }),
+  },
+};
+const requireModule = createRequire(import.meta.url);
 new Function('require', 'module', 'exports', bundle.outputFiles[0].text)(
-  createRequire(import.meta.url),
+  (name) => (name === 'vscode' ? vscode : requireModule(name)),
   module,
   module.exports,
 );
@@ -36,6 +84,7 @@ const {
   uvLockfile,
   TtlCache,
   HttpClient,
+  Scanner,
 } = module.exports;
 const rowCount = 1000;
 const names = 10;
@@ -147,6 +196,40 @@ try {
 } finally {
   global.fetch = originalFetch;
 }
+const lockfileReads = new Map();
+const workspaceHttp = new HttpClient('benchmark');
+const scanner = new Scanner({
+  http: workspaceHttp,
+  cache,
+  workspaceRootFor: rootFor,
+  registryOverride: () => undefined,
+  preferredToolchain: () => 'auto',
+  exists: async (file) => fixtures.has(file),
+  readFile: async (file) => {
+    if (fixtures.has(file) && file.endsWith('/package-lock.json'))
+      lockfileReads.set(file, (lockfileReads.get(file) ?? 0) + 1);
+    return fixtures.get(file) ?? null;
+  },
+});
+global.gc?.();
+const scanHeapBefore = process.memoryUsage().heapUsed;
+const scanStart = performance.now();
+const result = await scanner.scan({ checkUpdates: false, audit: false });
+const scanMs = performance.now() - scanStart;
+global.gc?.();
+assert.equal(result.groups.length, 200);
+assert.ok(
+  result.groups.every((group) => group.dependencies[0].installed === '1.2.3'),
+);
+assert.deepEqual([...lockfileReads.values()], [1, 1]);
+const workspaceScan = {
+  roots: roots.length,
+  groups: result.groups.length,
+  scanMs,
+  sharedLockfileReads: [...lockfileReads.values()],
+  registryRequests: workspaceHttp.requestCount,
+  retainedHeapDeltaBytes: process.memoryUsage().heapUsed - scanHeapBefore,
+};
 console.log(
   JSON.stringify(
     {
@@ -154,6 +237,7 @@ console.log(
       platform: process.platform,
       architecture: process.arch,
       enrichment,
+      workspaceScan,
       parsing,
       cache: {
         ...cache.statistics(),

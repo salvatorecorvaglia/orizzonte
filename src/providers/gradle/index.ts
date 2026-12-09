@@ -34,6 +34,7 @@ import {
 } from '../provider.js';
 import {
   fetchMavenMetadata,
+  fetchMavenVersionMetadata,
   fetchMavenVersions,
   searchMavenCentral,
 } from '../shared/mavenCentral.js';
@@ -152,7 +153,7 @@ export class GradleProvider implements EcosystemProvider {
 
     // Matches: implementation 'g:a:v'  /  implementation("g:a:v")
     const literalPattern = new RegExp(
-      String.raw`\b(${CONFIGURATION_NAMES})\s*(?:\(\s*)?['"]([^'":\s]+):([^'":\s]+)(?::([^'"\s]+))?['"]`,
+      String.raw`\b(${CONFIGURATION_NAMES})\s*(?:\(\s*)?['"]([^'":\s]+):([^'":\s]+)(?::([^'"\s:@]+)(?::[^'"\s:@]+)?(?:@[^'"\s:@]+)?)?['"]`,
       'g',
     );
 
@@ -228,6 +229,15 @@ export class GradleProvider implements EcosystemProvider {
     return fetchMavenVersions(names, 'gradle', ctx, signal);
   }
 
+  fetchVersionMetadata(
+    name: string,
+    version: string,
+    ctx: ProviderContext,
+    signal?: AbortSignal,
+  ) {
+    return fetchMavenVersionMetadata(name, version, 'gradle', ctx, signal);
+  }
+
   async fetchMetadata(
     name: string,
     _ctx: ProviderContext,
@@ -295,7 +305,7 @@ export class GradleProvider implements EcosystemProvider {
 
     const source = maskComments(manifestText);
     const pattern = new RegExp(
-      String.raw`\b(${CONFIGURATION_NAMES})\s*(?:\(\s*)?(['"])${escaped}:([^'"\s]+)\2`,
+      String.raw`\b(${CONFIGURATION_NAMES})\s*(?:\(\s*)?(['"])${escaped}:([^'"\s:@]+)(?::[^'"\s:@]+)?(?:@[^'"\s:@]+)?\2`,
       'g',
     );
     const matches = [...source.matchAll(pattern)].filter(
@@ -306,7 +316,8 @@ export class GradleProvider implements EcosystemProvider {
     if (matches.length === 1) {
       const match = matches[0];
       if (match[3].includes('$')) return null;
-      const start = match.index + match[0].lastIndexOf(match[3]);
+      const start =
+        match.index + match[0].indexOf(match[2]) + edit.name.length + 2;
       return (
         manifestText.slice(0, start) +
         escapeGroovyOrKotlinString(edit.version, match[2]) +

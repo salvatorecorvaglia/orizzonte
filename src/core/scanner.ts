@@ -59,6 +59,7 @@ export interface ScanResult {
  * scanner reports when it truncates and the panel says so.
  */
 const MAX_MANIFESTS = 2000;
+const MAX_DISCOVERY_CANDIDATES = 8000;
 
 /**
  * How many manifests are read and parsed at once.
@@ -85,6 +86,7 @@ export class Scanner {
    * missing projects simply do not exist.
    */
   private truncated = false;
+  private discoveryBudgetReached = false;
 
   /**
    * Manifests found but not readable or not parseable in the last scan.
@@ -189,11 +191,18 @@ export class Scanner {
       manifests,
       summary: {
         ...summarize(groups, false),
+        discoveryTruncated: this.truncated,
+        discoveryBudgetReached: this.discoveryBudgetReached,
+        unreadableManifestCount: this.unreadable.length,
         auditStatus: 'notRun',
         auditScope: 'declared',
       },
     };
-    onPartial?.(partial);
+    onPartial?.(
+      options.checkUpdates && groups.length > 0
+        ? { ...partial, groups: structuredClone(groups) }
+        : partial,
+    );
 
     if (!options.checkUpdates || groups.length === 0) {
       return partial;
@@ -230,6 +239,16 @@ export class Scanner {
       manifests,
       summary: {
         ...summary,
+        discoveryTruncated: this.truncated,
+        discoveryBudgetReached: this.discoveryBudgetReached,
+        unreadableManifestCount: this.unreadable.length,
+        registryUnavailable:
+          stale &&
+          !groups.some((group) =>
+            group.dependencies.some(
+              (dep) => dep.lookupFailed && dep.latest !== undefined,
+            ),
+          ),
         auditIncomplete,
         auditStatus: options.audit
           ? auditIncomplete
@@ -263,9 +282,8 @@ export class Scanner {
     const discovered = await vscode.workspace.findFiles(
       manifestGlob(),
       excludePattern,
-      MAX_MANIFESTS,
+      MAX_DISCOVERY_CANDIDATES,
     );
-    this.truncated = discovered.length >= MAX_MANIFESTS;
     const ignoreRules = new ManifestIgnore((file) => ctx.readFile(file));
     const accepted = await mapWithConcurrency(
       discovered,
@@ -277,7 +295,13 @@ export class Scanner {
           : undefined;
       },
     );
-    const uris = accepted.filter((uri): uri is vscode.Uri => uri !== undefined);
+    const manifestsToScan = accepted.filter(
+      (uri): uri is vscode.Uri => uri !== undefined,
+    );
+    this.discoveryBudgetReached = discovered.length >= MAX_DISCOVERY_CANDIDATES;
+    this.truncated =
+      this.discoveryBudgetReached || manifestsToScan.length > MAX_MANIFESTS;
+    const uris = manifestsToScan.slice(0, MAX_MANIFESTS);
 
     /*
      * Read and parse manifests a few at a time rather than strictly one after
@@ -303,7 +327,12 @@ export class Scanner {
         // A superseded scan stops here rather than walking the rest of the
         // workspace to produce a result the caller has already discarded.
         if (signal.aborted) return;
-        slots[index] = await this.scanManifest(uri.fsPath, ctx);
+        try {
+          slots[index] = await this.scanManifest(uri.fsPath, ctx);
+        } catch (error) {
+          if (signal.aborted) throw error;
+          this.unreadable.push(uri.fsPath);
+        }
       },
     );
 
@@ -415,6 +444,12 @@ export class Scanner {
     // shows a number rather than a blank cell — but record that it is a
     // guess, because the audit matches advisories against this value.
     for (const dep of manifest.dependencies) {
+      dep.mutationCapabilities = {
+        update: provider.canMutateDependency?.(dep, 'update') !== false,
+        remove:
+          provider.id !== 'gradle' &&
+          provider.canMutateDependency?.(dep, 'remove') !== false,
+      };
       if (dep.installed !== undefined) {
         dep.versionResolution ??= {
           version: dep.installed,

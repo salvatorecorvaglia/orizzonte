@@ -535,10 +535,20 @@ export class PythonProvider implements EcosystemProvider {
     );
   }
 
+  fetchVersionMetadata(
+    name: string,
+    version: string,
+    ctx: ProviderContext,
+    signal?: AbortSignal,
+  ): Promise<PackageMeta | undefined> {
+    return this.fetchMetadata(name, ctx, signal, version);
+  }
+
   async fetchMetadata(
     name: string,
     ctx: ProviderContext,
     signal?: AbortSignal,
+    version = 'latest',
   ): Promise<PackageMeta | undefined> {
     // Same reasoning as `fetchVersions`: names arrive from pyproject.toml and
     // requirements.txt, and one is about to become a URL path segment. This
@@ -547,14 +557,14 @@ export class PythonProvider implements EcosystemProvider {
     if (!this.isValidPackageName(name)) return undefined;
 
     const index = ctx.registryOverride('python') ?? DEFAULT_INDEX;
-    const key = cacheKey('pypi', 'meta', index, name);
+    const key = cacheKey('pypi', 'meta', index, name, version);
 
     return fetchMetadataWithCache(
       key,
       ctx,
       async () => {
         const response = await ctx.http.getJson<PyPiResponse>(
-          `${index}/pypi/${encodeURIComponent(name)}/json`,
+          `${index}/pypi/${encodeURIComponent(name)}${version === 'latest' ? '' : `/${encodeURIComponent(version)}`}/json`,
           { signal, headers: ctx.registryAuthHeaders('python') },
         );
         const urls = response.info.project_urls ?? {};

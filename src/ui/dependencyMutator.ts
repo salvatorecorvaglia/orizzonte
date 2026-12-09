@@ -69,6 +69,7 @@ export class DependencyMutator {
     version: string | null,
     scope: DepScope,
     toolchains?: ToolchainCache,
+    verifyRegistry?: () => Promise<void>,
   ): Promise<MutationResult> {
     return this.queue.run(async () => {
       requireWorkspaceTrust();
@@ -78,12 +79,19 @@ export class DependencyMutator {
         toolchains,
       );
       const command = provider.installCommand(toolchain, name, version, scope);
-      return this.apply(provider, manifestPath, command, {
-        kind: 'add',
-        name,
-        version,
-        scope,
-      });
+      return this.apply(
+        provider,
+        manifestPath,
+        command,
+        {
+          kind: 'add',
+          name,
+          version,
+          scope,
+        },
+        undefined,
+        verifyRegistry,
+      );
     });
   }
 
@@ -244,6 +252,7 @@ export class DependencyMutator {
     command: Command | null,
     edit: ManifestEdit,
     original?: Dependency,
+    verifyRegistry?: () => Promise<void>,
   ): Promise<MutationResult> {
     requireWorkspaceTrust();
     let snapshot:
@@ -265,9 +274,13 @@ export class DependencyMutator {
       snapshot = { document, version: document.version };
     }
     const preflight = command
-      ? () => this.preflight(command, manifestPath, provider, original)
+      ? async () => {
+          await verifyRegistry?.();
+          await this.preflight(command, manifestPath, provider, original);
+        }
       : undefined;
     if (preflight) await preflight();
+    else await verifyRegistry?.();
     if (command) {
       const outcome = await this.runCommand(
         command.argv,
@@ -284,7 +297,12 @@ export class DependencyMutator {
         return 'failed';
       }
     }
-    return this.applyManifestEdit(provider, manifestPath, edit);
+    return this.applyManifestEdit(
+      provider,
+      manifestPath,
+      edit,
+      command ? undefined : original,
+    );
   }
 
   /** Validate again at terminal dispatch, after any shell startup or queue wait. */
@@ -395,6 +413,7 @@ export class DependencyMutator {
     provider: EcosystemProvider,
     manifestPath: string,
     edit: ManifestEdit,
+    original?: Dependency,
   ): Promise<MutationResult> {
     if (!provider.editManifest) return 'unsupported';
 
@@ -402,6 +421,23 @@ export class DependencyMutator {
     const document = await vscode.workspace.openTextDocument(uri);
     const versionBeforeEdit = document.version;
     const wasDirty = document.isDirty;
+    if (original) {
+      const current = await provider.parse(
+        manifestPath,
+        document.getText(),
+        this.ctx,
+      );
+      if (
+        document.version !== versionBeforeEdit ||
+        !matchesMutationSnapshot(
+          current.dependencies.find((dep) => dep.key === original.key),
+          original,
+        )
+      )
+        throw new Error(
+          'The dependency declaration changed since the last scan. Refresh and retry the operation.',
+        );
+    }
     const updated = provider.editManifest(
       document.getText(),
       edit,

@@ -63,6 +63,21 @@ describe('HttpClient', () => {
     vi.unstubAllGlobals();
   });
 
+  it('cancels a response stream that exceeds the byte budget', async () => {
+    const cancel = vi.fn();
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array(64 * 1024 * 1024 + 1));
+      },
+      cancel,
+    });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(stream)));
+    await expect(
+      new HttpClient('1.0.0').getText('https://example.com/large'),
+    ).rejects.toThrow('Registry response exceeds the supported size');
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
   describe('identification', () => {
     it('sends a descriptive User-Agent, as crates.io requires', async () => {
       const calls = stubFetch({ body: '{"ok":true}' });

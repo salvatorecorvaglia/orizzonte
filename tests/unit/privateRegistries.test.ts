@@ -5,6 +5,7 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
+import { canUseInstallRegistry } from '../../src/core/installRegistry.js';
 import {
   goPrivatePatterns,
   matchesGoPrivate,
@@ -17,6 +18,7 @@ import {
   parseReplacements,
 } from '../../src/providers/golang/index.js';
 import { NodeProvider } from '../../src/providers/node/index.js';
+import { fetchMavenVersionMetadata } from '../../src/providers/shared/mavenCentral.js';
 import { findDep, makeContext } from './helpers.js';
 
 describe('GOPRIVATE matching', () => {
@@ -189,4 +191,82 @@ replace (
       findDep(parsed.dependencies, 'github.com/pkg/errors').source,
     ).not.toBe('private');
   });
+});
+
+it('recognizes private Yarn registry scopes without changing public scopes', async () => {
+  const manifest = '/p/package.json';
+  const dependencies = { '@internal/pkg': '^1.0.0', 'public-pkg': '^1.0.0' };
+  const ctx = makeContext(
+    {
+      '/p/.yarnrc.yml':
+        'npmScopes:\n  internal:\n    npmRegistryServer: https://registry.internal\n',
+    },
+    '/p',
+  );
+  const parsed = await new NodeProvider().parse(
+    manifest,
+    JSON.stringify({ dependencies }),
+    ctx,
+  );
+  expect(
+    parsed.dependencies.map((dep) => [dep.name, isRegistryPackage(dep)]),
+  ).toEqual([
+    ['@internal/pkg', false],
+    ['public-pkg', true],
+  ]);
+});
+
+it('keeps license metadata for different npm versions in separate cache entries', async () => {
+  const ctx = makeContext();
+  ctx.http.getJson = async <T>(url: string) =>
+    ({ license: url.endsWith('/1.0.0') ? 'MIT' : 'GPL-3.0-only' }) as T;
+  const provider = new NodeProvider();
+  expect(
+    (await provider.fetchVersionMetadata('pkg', '1.0.0', ctx))?.license,
+  ).toBe('MIT');
+  expect(
+    (await provider.fetchVersionMetadata('pkg', '2.0.0', ctx))?.license,
+  ).toBe('GPL-3.0-only');
+  expect(
+    (await provider.fetchVersionMetadata('pkg', '1.0.0', ctx))?.license,
+  ).toBe('MIT');
+});
+
+it('evaluates a license from the exact Maven artifact POM', async () => {
+  const ctx = makeContext();
+  ctx.http.getText = async (url) => {
+    expect(url).toBe(
+      'https://repo1.maven.org/maven2/org/sample/widget/1.2.3/widget-1.2.3.pom',
+    );
+    return '<project><licenses><license><name>MIT</name></license></licenses></project>';
+  };
+  expect(
+    await fetchMavenVersionMetadata('org.sample:widget', '1.2.3', 'maven', ctx),
+  ).toMatchObject({ license: 'MIT' });
+});
+
+it('permits a scoped install only when the project npm registry matches the search source', async () => {
+  const manifest = '/p/package.json';
+  const ctx = makeContext(
+    {
+      [manifest]: '{"packageManager":"npm@11.0.0"}',
+      '/p/.npmrc': '@private:registry=https://registry.internal/',
+    },
+    '/p',
+  );
+  const npm = new NodeProvider();
+  const verify = (registry: string | undefined, defaultSource = false) =>
+    canUseInstallRegistry(
+      npm,
+      ctx,
+      manifest,
+      '@private/pkg',
+      '1.0.0',
+      registry,
+      defaultSource,
+      {},
+    );
+  await expect(verify('https://registry.internal')).resolves.toBe(true);
+  await expect(verify('https://another.internal')).resolves.toBe(false);
+  await expect(verify(undefined, true)).resolves.toBe(false);
 });

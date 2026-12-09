@@ -1336,6 +1336,18 @@ a:hover,
   }
 }
 
+@media (max-width: 520px) {
+  :root {
+    --orizzonte-table-columns: minmax(0, 1fr) 5em var(--orizzonte-actions-width);
+    --orizzonte-table-min-width: 0;
+  }
+
+  .cell--latest,
+  .cell--status {
+    display: none;
+  }
+}
+
 /*
  * Below this the drawer stops being a column and becomes an overlay.
  *

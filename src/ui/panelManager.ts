@@ -21,16 +21,12 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { describeError } from '../core/errors.js';
 import { findDeclaration } from '../core/findDeclaration.js';
+import { canUseInstallRegistry } from '../core/installRegistry.js';
 import type { MutationResult } from '../core/mutationBatch.js';
 import { runMutationBatch } from '../core/mutationBatch.js';
 import type { HostMessage, WebviewMessage } from '../core/protocol.js';
 import type { Scanner, ScanResult } from '../core/scanner.js';
-import type {
-  Dependency,
-  DepScope,
-  PackageMeta,
-  ProjectGroup,
-} from '../core/types.js';
+import type { Dependency, DepScope, ProjectGroup } from '../core/types.js';
 import { compareVersions } from '../core/versions/index.js';
 import { hasUpdate, isUpdatable } from '../core/vocabulary.js';
 import {
@@ -50,6 +46,7 @@ import { openExternalUrl } from './webviewSecurity.js';
 
 export class PanelManager implements vscode.Disposable {
   private readonly host: WebviewHost;
+  private scanRevision = 0;
   private latest: ScanResult = {
     groups: [],
     manifestPaths: [],
@@ -70,7 +67,7 @@ export class PanelManager implements vscode.Disposable {
   constructor(
     extensionUri: vscode.Uri,
     scanner: Scanner,
-    ctx: ProviderContext,
+    private readonly ctx: ProviderContext,
     private readonly onStateChanged: (result: ScanResult) => void,
   ) {
     this.mutator = new DependencyMutator(
@@ -134,6 +131,7 @@ export class PanelManager implements vscode.Disposable {
     this.inspections.invalidateDetails();
     carryOverDetails(this.latest, result);
     this.latest = result;
+    this.scanRevision++;
     this.post({
       type: 'state',
       groups: result.groups,
@@ -176,7 +174,7 @@ export class PanelManager implements vscode.Disposable {
   private selectedKey: string | undefined;
 
   private post(message: HostMessage): void {
-    this.host.post(message);
+    this.host.post({ ...message, scanRevision: this.scanRevision });
   }
 
   /** Sends now if the webview can hear it, otherwise on its `ready`. */
@@ -342,12 +340,32 @@ export class PanelManager implements vscode.Disposable {
       return;
     }
 
+    const verifyRegistry = async () => {
+      if (
+        !(await canUseInstallRegistry(
+          provider,
+          this.ctx,
+          manifestPath,
+          name,
+          version,
+          this.inspections.searchResultRegistry(provider.id, name, version),
+          this.inspections.canInstallSearchResult(provider.id, name, version),
+        ))
+      ) {
+        throw new Error(
+          'The package manager registry cannot be verified against the search registry. Install through your package manager.',
+        );
+      }
+    };
+
     const applied = await this.mutator.install(
       provider,
       manifestPath,
       name,
       version,
       scope,
+      undefined,
+      verifyRegistry,
     );
 
     if (applied === 'unsupported') {
@@ -739,10 +757,10 @@ export class PanelManager implements vscode.Disposable {
  * being deprecated does not stay flagged.
  */
 function carryOverDetails(previous: ScanResult, next: ScanResult): void {
-  const details = new Map<string, PackageMeta>();
+  const details = new Map<string, Dependency>();
   for (const group of previous.groups) {
     for (const dep of group.dependencies) {
-      if (dep.meta) details.set(dep.key, dep.meta);
+      if (dep.meta) details.set(dep.key, dep);
     }
   }
   if (details.size === 0) return;
@@ -750,8 +768,17 @@ function carryOverDetails(previous: ScanResult, next: ScanResult): void {
   for (const group of next.groups) {
     for (const dep of group.dependencies) {
       const old = details.get(dep.key);
-      if (!old) continue;
-      const { deprecated: _deprecated, sizeBytes: _sizeBytes, ...kept } = old;
+      if (
+        !old?.meta ||
+        old.source !== dep.source ||
+        old.registryName !== dep.registryName
+      )
+        continue;
+      const {
+        deprecated: _deprecated,
+        sizeBytes: _sizeBytes,
+        ...kept
+      } = old.meta;
       dep.meta = { ...kept, ...dep.meta };
     }
   }

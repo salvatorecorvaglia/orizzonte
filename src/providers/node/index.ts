@@ -8,6 +8,7 @@
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { type ParseError, parse as parseJsonc } from 'jsonc-parser';
+import { parse as parseYaml } from 'yaml';
 import { cacheKey } from '../../core/cache.js';
 import { readInstalledVersions } from '../../core/lockfiles/installed.js';
 import { ancestorDirectories } from '../../core/lockfiles/resolve.js';
@@ -220,6 +221,12 @@ export class NodeProvider implements EcosystemProvider {
       ? json.workspaces
       : (json.workspaces?.packages ?? []);
 
+    if (
+      !Array.isArray(workspaceGlobs) ||
+      workspaceGlobs.some((member) => typeof member !== 'string')
+    )
+      throw new Error(`Invalid workspace members: ${absolutePath}`);
+
     return {
       ecosystem: 'node',
       path: absolutePath,
@@ -248,8 +255,12 @@ export class NodeProvider implements EcosystemProvider {
       ...ancestorDirectories(
         path.dirname(manifestPath),
         ctx.workspaceRootFor(manifestPath),
-      ).map((dir) => path.join(dir, '.npmrc')),
+      ).flatMap((dir) => [
+        path.join(dir, '.npmrc'),
+        path.join(dir, '.yarnrc.yml'),
+      ]),
       path.join(os.homedir(), '.npmrc'),
+      path.join(os.homedir(), '.yarnrc.yml'),
     ];
 
     const scopes = new Set<string>();
@@ -258,7 +269,11 @@ export class NodeProvider implements EcosystemProvider {
       let found = ctx.lockfileMemo?.get(memoKey) as Set<string> | undefined;
       if (!found) {
         const text = await ctx.readFile(file);
-        found = text ? privateNpmScopes(text) : new Set<string>();
+        found = text
+          ? file.endsWith('.yarnrc.yml')
+            ? privateYarnScopes(text)
+            : privateNpmScopes(text)
+          : new Set<string>();
         ctx.lockfileMemo?.set(memoKey, found);
       }
       for (const scope of found) scopes.add(scope);
@@ -413,10 +428,20 @@ export class NodeProvider implements EcosystemProvider {
     );
   }
 
+  fetchVersionMetadata(
+    name: string,
+    version: string,
+    ctx: ProviderContext,
+    signal?: AbortSignal,
+  ): Promise<PackageMeta | undefined> {
+    return this.fetchMetadata(name, ctx, signal, version);
+  }
+
   async fetchMetadata(
     name: string,
     ctx: ProviderContext,
     signal?: AbortSignal,
+    requestedVersion = 'latest',
   ): Promise<PackageMeta | undefined> {
     // Names reaching here come from a manifest (the detail drawer and the
     // license summary both pass one straight through) and are no more ours to
@@ -426,7 +451,7 @@ export class NodeProvider implements EcosystemProvider {
     if (!this.isValidPackageName(name)) return undefined;
 
     const registry = ctx.registryOverride('node') ?? DEFAULT_REGISTRY;
-    const key = cacheKey('npm', 'meta', registry, name);
+    const key = cacheKey('npm', 'meta', registry, name, requestedVersion);
 
     return fetchMetadataWithCache(
       key,
@@ -436,7 +461,7 @@ export class NodeProvider implements EcosystemProvider {
         // abbreviated form is install-oriented and carries none of the fields we
         // need here (repository, homepage, description).
         const version = await ctx.http.getJson<PackumentVersion>(
-          `${registry}/${encodeName(name)}/latest`,
+          `${registry}/${encodeName(name)}/${encodeURIComponent(requestedVersion)}`,
           { signal, headers: ctx.registryAuthHeaders('node') },
         );
         if (!version) return undefined;
@@ -657,4 +682,23 @@ function isNodeToolchain(
 /** Encode scoped package names for npm registry API while preserving the leading '@'. */
 function encodeName(name: string): string {
   return encodeURIComponent(name).replace(/^%40/, '@');
+}
+
+function privateYarnScopes(text: string): Set<string> {
+  try {
+    const config = parseYaml(text) as {
+      npmRegistryServer?: unknown;
+      npmScopes?: Record<string, { npmRegistryServer?: unknown }>;
+    } | null;
+    const entries: string[] = [];
+    if (typeof config?.npmRegistryServer === 'string')
+      entries.push(`registry=${config.npmRegistryServer}`);
+    for (const [scope, entry] of Object.entries(config?.npmScopes ?? {})) {
+      if (typeof entry?.npmRegistryServer === 'string')
+        entries.push(`@${scope}:registry=${entry.npmRegistryServer}`);
+    }
+    return privateNpmScopes(entries.join('\n'));
+  } catch {
+    return new Set(['*']);
+  }
 }

@@ -382,3 +382,28 @@ version = "0.8.5"
     expect(resolved.get('rand')).toBe('0.8.5');
   });
 });
+
+it('checks npm importer ownership separately for concurrent readers of one shared lockfile', async () => {
+  const ctx = {
+    ...makeContext(
+      {
+        '/ws/package-lock.json': JSON.stringify({
+          lockfileVersion: 3,
+          packages: {
+            '': {},
+            'packages/web': { dependencies: { widget: '^1.0.0' } },
+            'node_modules/widget': { version: '1.2.3' },
+          },
+        }),
+      },
+      ROOT,
+    ),
+    lockfileMemo: new Map<string, unknown>(),
+  };
+  const [unrelated, member] = await Promise.all([
+    nodeProvider.readLockfile('/ws/unrelated', ctx),
+    nodeProvider.readLockfile(MEMBER, ctx),
+  ]);
+  expect(unrelated.has('widget')).toBe(false);
+  expect(member.get('widget')).toBe('1.2.3');
+});

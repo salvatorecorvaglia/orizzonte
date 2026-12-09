@@ -69,7 +69,19 @@ function buildMarkdownReport(
     lines.push(
       `- ${summary.auditSkipped} dependency declaration(s) were not audited`,
     );
-  if (summary.stale) {
+  if (summary.discoveryTruncated)
+    lines.push(
+      summary.discoveryBudgetReached
+        ? '- Manifest discovery stopped at the candidate limit'
+        : '- Manifest discovery stopped at the accepted manifest limit',
+    );
+  if (summary.unreadableManifestCount)
+    lines.push(
+      `- ${summary.unreadableManifestCount} manifest(s) could not be read`,
+    );
+  if (summary.registryUnavailable)
+    lines.push('- Registry data was unavailable');
+  if (summary.stale && !summary.registryUnavailable) {
     lines.push('- Data is cached — registries were unreachable at scan time');
   }
   if (summary.auditIncomplete) {

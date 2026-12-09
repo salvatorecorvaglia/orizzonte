@@ -172,12 +172,6 @@ jobs:
     name: Webview Browser Smoke
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble
-      options: --ipc=host
-    defaults:
-      run:
-        shell: bash
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -186,6 +180,5 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Check Playwright matches the browser image
-        run: test "$(node -p 'require("@playwright/test/package.json").version')" = "1.65.1"
+      - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm run test:browser

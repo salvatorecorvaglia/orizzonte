@@ -198,6 +198,13 @@ export interface EcosystemProvider {
     signal?: AbortSignal,
   ): Promise<PackageMeta | undefined>;
 
+  fetchVersionMetadata?(
+    name: string,
+    version: string,
+    ctx: ProviderContext,
+    signal?: AbortSignal,
+  ): Promise<PackageMeta | undefined>;
+
   search(
     query: string,
     ctx: ProviderContext,

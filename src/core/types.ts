@@ -178,6 +178,7 @@ export interface VersionResolution {
 }
 
 export interface Dependency {
+  mutationCapabilities?: { update: boolean; remove: boolean };
   /** Stable identity across refreshes: `${manifestPath}::${scope}::${name}`. */
   key: string;
   name: string;
@@ -380,6 +381,10 @@ export interface ScanSummary {
   deprecated: number;
   /** True when results came from cache because the network was unreachable. */
   stale: boolean;
+  registryUnavailable?: boolean;
+  discoveryTruncated?: boolean;
+  discoveryBudgetReached?: boolean;
+  unreadableManifestCount?: number;
   /**
    * True when the vulnerability check ran but could not reach all of OSV, so
    * `vulnerable` is a lower bound rather than a clean bill of health.

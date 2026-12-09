@@ -276,10 +276,20 @@ export class CargoProvider implements EcosystemProvider {
     );
   }
 
+  fetchVersionMetadata(
+    name: string,
+    version: string,
+    ctx: ProviderContext,
+    signal?: AbortSignal,
+  ): Promise<PackageMeta | undefined> {
+    return this.fetchMetadata(name, ctx, signal, version);
+  }
+
   async fetchMetadata(
     name: string,
     ctx: ProviderContext,
     signal?: AbortSignal,
+    requestedVersion?: string,
   ): Promise<PackageMeta | undefined> {
     // Same reasoning as `fetchVersions`, which already checks: names come from
     // Cargo.toml, and one is about to become a URL path segment.
@@ -288,7 +298,13 @@ export class CargoProvider implements EcosystemProvider {
     // Keyed by registry, as node's and python's are: an override and the
     // public registry must not serve each other's cached metadata.
     const registry = ctx.registryOverride('cargo') ?? DEFAULT_REGISTRY;
-    const key = cacheKey('crates', 'meta', registry, name);
+    const key = cacheKey(
+      'crates',
+      'meta',
+      registry,
+      name,
+      requestedVersion ?? 'latest',
+    );
 
     return fetchMetadataWithCache(
       key,
@@ -298,7 +314,10 @@ export class CargoProvider implements EcosystemProvider {
           `${registry}/api/v1/crates/${encodeURIComponent(name)}`,
           { signal, headers: ctx.registryAuthHeaders('cargo') },
         );
-        const newest = response.versions?.[0];
+        const newest = requestedVersion
+          ? response.versions?.find((entry) => entry.num === requestedVersion)
+          : response.versions?.[0];
+        if (requestedVersion && !newest) return undefined;
         const repository = normalizeRepositoryUrl(response.crate.repository);
 
         return {

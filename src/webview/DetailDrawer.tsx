@@ -238,11 +238,12 @@ export function DetailDrawer({
          * the second meant the safe upgrade was computed, displayed, and then
          * left to be applied by hand.
          */}
-        {!isUpdatable(dep) && (
+        {!(dep.mutationCapabilities?.update !== false && isUpdatable(dep)) && (
           <div className="muted">{notUpdatableReason(dep)}</div>
         )}
         <div className="drawer__actions">
-          {isUpdatable(dep) &&
+          {dep.mutationCapabilities?.update !== false &&
+            isUpdatable(dep) &&
             dep.wanted &&
             dep.wanted !== dep.installed &&
             dep.wanted !== dep.latest && (
@@ -255,7 +256,8 @@ export function DetailDrawer({
                 Update to {dep.wanted}
               </button>
             )}
-          {isUpdatable(dep) &&
+          {dep.mutationCapabilities?.update !== false &&
+            isUpdatable(dep) &&
             dep.latest &&
             dep.updateKind !== 'none' &&
             dep.updateKind !== 'unknown' && (
@@ -462,7 +464,7 @@ export function DetailDrawer({
             type="button"
             className="danger"
             title={`Remove ${dep.name} from this project`}
-            disabled={busy}
+            disabled={busy || dep.mutationCapabilities?.remove === false}
             onClick={() => onUninstall(dep)}
           >
             Remove

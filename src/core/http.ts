@@ -45,6 +45,7 @@ const MAX_CACHED_RESPONSES = 500;
  * actually costs something.
  */
 const MAX_CACHED_BYTES = 32 * 1024 * 1024;
+const MAX_RESPONSE_BYTES = 64 * 1024 * 1024;
 
 /** Requests per second, per host. Absent means "no explicit limit". */
 const RATE_LIMITS: Record<string, number> = {
@@ -398,7 +399,7 @@ export class HttpClient {
         );
       }
 
-      const body = await response.text();
+      const body = await readResponseBody(response);
       signal.throwIfAborted();
       if (Date.now() >= deadline)
         throw new DOMException(
@@ -460,6 +461,30 @@ export class HttpClient {
     if (!existing) return;
     this.etagBytes -= existing.bytes;
     this.etagCache.delete(key);
+  }
+}
+
+async function readResponseBody(response: Response): Promise<string> {
+  const reader = response.body?.getReader?.();
+  if (!reader) return response.text();
+  let bytes = 0;
+  const decoder = new TextDecoder();
+  const parts: string[] = [];
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > MAX_RESPONSE_BYTES) {
+        await reader.cancel();
+        throw new RangeError('Registry response exceeds the supported size.');
+      }
+      parts.push(decoder.decode(value, { stream: true }));
+    }
+    parts.push(decoder.decode());
+    return parts.join('');
+  } finally {
+    reader.releaseLock();
   }
 }
 

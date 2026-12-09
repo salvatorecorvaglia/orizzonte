@@ -40,6 +40,7 @@ export function resolveRegistryOverride(
   if (!entry) return undefined;
   const raw = typeof entry === 'string' ? entry : entry.url;
 
+  if (typeof raw !== 'string') return undefined;
   const trimmed = raw.trim().replace(/\/+$/, '');
   try {
     const scheme = new URL(trimmed).protocol;
@@ -81,7 +82,8 @@ export function resolveRegistryAuthHeaders(
   if (typeof entry !== 'object' || !entry.tokenEnvVar) return undefined;
 
   const trustedUrl = resolveRegistryOverride(trusted, ecosystem);
-  if (!trustedUrl) return undefined;
+  if (!trustedUrl || new URL(trustedUrl).protocol !== 'https:')
+    return undefined;
   if (resolveRegistryOverride(effective, ecosystem) !== trustedUrl) {
     return undefined;
   }

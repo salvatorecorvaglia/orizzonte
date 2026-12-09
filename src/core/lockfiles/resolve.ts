@@ -98,6 +98,7 @@ export async function selectLockfile<T extends { file: string }, R>(
   stopAt: string | undefined,
   select: (candidate: T, text: string, absolutePath: string) => R | undefined,
   memo?: LockfileMemo,
+  accepts?: (result: R) => boolean,
 ): Promise<R | undefined> {
   if (candidates.length === 0) return undefined;
 
@@ -120,7 +121,8 @@ export async function selectLockfile<T extends { file: string }, R>(
           | R
           | Promise<R | undefined>
           | undefined);
-        if (cached !== undefined) return cached;
+        if (cached !== undefined && (!accepts || accepts(cached)))
+          return cached;
         continue;
       }
 
@@ -135,7 +137,8 @@ export async function selectLockfile<T extends { file: string }, R>(
         if (memoKey !== undefined) memo?.store.delete(memoKey);
         throw error;
       }
-      if (selected !== undefined) return selected;
+      if (selected !== undefined && (!accepts || accepts(selected)))
+        return selected;
     }
 
     if (boundary && dir === boundary) return undefined;

@@ -15,7 +15,10 @@ import { cacheKey } from '../../core/cache.js';
 import type { Ecosystem, PackageMeta, SearchResult } from '../../core/types.js';
 import { maxMaven } from '../../core/versions/maven.js';
 import type { ProviderContext, VersionInfo } from '../provider.js';
-import { fetchVersionsWithCache } from './cachedFetch.js';
+import {
+  fetchMetadataWithCache,
+  fetchVersionsWithCache,
+} from './cachedFetch.js';
 
 const DEFAULT_SOLR = 'https://search.maven.org/solrsearch/select';
 
@@ -64,6 +67,57 @@ export function parseMavenMetadata(xml: string): string[] {
   return versions.filter(
     (version): version is string =>
       typeof version === 'string' && version !== '',
+  );
+}
+
+export function fetchMavenVersionMetadata(
+  name: string,
+  version: string,
+  ecosystem: 'maven' | 'gradle',
+  ctx: ProviderContext,
+  signal?: AbortSignal,
+): Promise<PackageMeta | undefined> {
+  const match = /^([\w-]+(?:\.[\w-]+)*):([\w][\w.-]*)$/.exec(name);
+  if (!match || !/^[A-Za-z0-9][A-Za-z0-9._+-]*$/.test(version))
+    return Promise.resolve(undefined);
+  const registry = ctx.registryOverride(ecosystem) ?? DEFAULT_REPOSITORY;
+  if (isSolrEndpoint(registry)) return Promise.resolve(undefined);
+  const [, group, artifact] = match;
+  const path = [
+    group.replace(/\./g, '/'),
+    artifact,
+    encodeURIComponent(version),
+    encodeURIComponent(`${artifact}-${version}.pom`),
+  ].join('/');
+  return fetchMetadataWithCache(
+    cacheKey('maven', 'pom-license', registry, name, version),
+    ctx,
+    async () => {
+      const xml = await ctx.http.getText(`${registry}/${path}`, {
+        headers: ctx.registryAuthHeaders(ecosystem),
+        signal,
+      });
+      const pom = new XMLParser({
+        processEntities: false,
+        parseTagValue: false,
+      }).parse(xml) as {
+        project?: {
+          licenses?: {
+            license?: { name?: unknown } | Array<{ name?: unknown }>;
+          };
+        };
+      };
+      const declared = pom.project?.licenses?.license;
+      const names = (Array.isArray(declared) ? declared : [declared])
+        .map((license) => license?.name)
+        .filter(
+          (name): name is string =>
+            typeof name === 'string' && name.trim() !== '',
+        );
+      // Multiple licenses in a POM do not specify an SPDX operator.
+      return { name, license: names.length === 1 ? names[0] : undefined };
+    },
+    ecosystem,
   );
 }
 

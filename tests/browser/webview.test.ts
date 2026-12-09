@@ -95,6 +95,11 @@ for (const { width, theme, zoom, contrast } of scenarios) {
     };
     await page.evaluate(`window.postMessage(${JSON.stringify(state)}, '*')`);
     await expect(page.getByText('pkg-000', { exact: true })).toBeVisible();
+    if (width === 480) {
+      await expect(
+        page.getByRole('button', { name: /^Update pkg-000/ }),
+      ).toBeInViewport({ ratio: 1 });
+    }
     expect(await page.getByRole('row').count()).toBeLessThan(100);
     await expect(
       page.getByRole('status').filter({ hasText: 'audit not run' }),
@@ -151,6 +156,11 @@ for (const { width, theme, zoom, contrast } of scenarios) {
     ).toBeDisabled();
     await page.getByRole('button', { name: 'Add package' }).focus();
     await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('button', { name: 'More' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.getByRole('menuitem', { name: /license/i }).click();
+    await expect(page.getByRole('region', { name: /license/i })).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(page.getByRole('button', { name: 'More' })).toBeFocused();
     expect(errors).toEqual([]);
   });

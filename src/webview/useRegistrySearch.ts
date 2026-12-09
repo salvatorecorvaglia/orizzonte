@@ -21,13 +21,14 @@ function reduce(state: SearchState, action: Action): SearchState {
     case 'start':
       return {
         ...state,
+        results: [],
         error: undefined,
         partialFailure: undefined,
         searching: true,
         activeId: action.requestId,
       };
     case 'cancel':
-      return { ...state, searching: false, activeId: undefined };
+      return { results: [], searching: false };
     case 'searchResults':
       return {
         results: action.results,

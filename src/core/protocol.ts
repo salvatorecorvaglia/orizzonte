@@ -104,7 +104,7 @@ export type WebviewMessage =
   | { type: 'openManifest'; manifestPath: string; packageName?: string };
 
 /** Messages the extension host sends to the webview. */
-export type HostMessage =
+export type HostMessage = { scanRevision?: number } & (
   | {
       type: 'state';
       groups: ProjectGroup[];
@@ -191,7 +191,8 @@ export type HostMessage =
    * Selects a package and opens its detail drawer on the "why" section — fired
    * by `orizzonte.showWhy`, including from the tree view's context menu.
    */
-  | { type: 'focusDependency'; depKey: string; reveal: 'details' | 'why' };
+  | { type: 'focusDependency'; depKey: string; reveal: 'details' | 'why' }
+);
 
 /**
  * The subset of the VS Code webview API we use. Declared here so the React app

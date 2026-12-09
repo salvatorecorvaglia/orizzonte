@@ -916,23 +916,26 @@ const DepRow = memo(function DepRow({
       </div>
 
       <div className="cell cell--actions" role="gridcell">
-        {upgradeable && dep.latest && isUpdatable(dep) && (
-          <button
-            type="button"
-            className="btn-update-primary"
-            aria-label={`Update ${dep.name}${targetContext} to ${dep.latest}`}
-            title={`Update to ${dep.latest}`}
-            tabIndex={-1}
-            disabled={busy}
-            onClick={(event) => {
-              event.stopPropagation();
-              onUpdate(dep);
-            }}
-          >
-            <Icon name="arrow-up" />{' '}
-            <span className="row-action__label">Update</span>
-          </button>
-        )}
+        {upgradeable &&
+          dep.latest &&
+          dep.mutationCapabilities?.update !== false &&
+          isUpdatable(dep) && (
+            <button
+              type="button"
+              className="btn-update-primary"
+              aria-label={`Update ${dep.name}${targetContext} to ${dep.latest}`}
+              title={`Update to ${dep.latest}`}
+              tabIndex={-1}
+              disabled={busy}
+              onClick={(event) => {
+                event.stopPropagation();
+                onUpdate(dep);
+              }}
+            >
+              <Icon name="arrow-up" />{' '}
+              <span className="row-action__label">Update</span>
+            </button>
+          )}
         {/*
          * Always rendered, and placed in the second slot explicitly so it sits
          * on the same x whether or not the row above it had an update to
@@ -947,7 +950,7 @@ const DepRow = memo(function DepRow({
           aria-label={`Remove ${dep.name}${targetContext} from this project`}
           title={`Remove ${dep.name} from this project`}
           tabIndex={-1}
-          disabled={busy}
+          disabled={busy || dep.mutationCapabilities?.remove === false}
           onClick={(event) => {
             event.stopPropagation();
             onUninstall(dep);

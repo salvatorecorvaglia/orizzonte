@@ -245,7 +245,6 @@ export function App() {
     error: searchError,
     partialFailure: searchPartial,
     searching,
-    activeId: activeRequestId,
     search: handleSearch,
     receive: receiveSearch,
     cancel: cancelSearch,
@@ -263,6 +262,7 @@ export function App() {
    * mutated.
    */
   const [metaByKey, setMetaByKey] = useState<Record<string, PackageMeta>>({});
+  const latestHostRevision = useRef<number | undefined>(undefined);
   const groupsRef = useRef<ProjectGroup[]>([]);
   const filterRef = useRef<HTMLInputElement>(null);
 
@@ -358,8 +358,15 @@ export function App() {
 
   useEffect(() => {
     const dispose = onHostMessage((message: HostMessage) => {
+      if (
+        message.scanRevision !== undefined &&
+        latestHostRevision.current !== undefined &&
+        message.scanRevision < latestHostRevision.current
+      )
+        return;
       switch (message.type) {
         case 'state': {
+          latestHostRevision.current = message.scanRevision;
           groupsRef.current = message.groups;
           setGroups(message.groups);
           setManifests(message.manifests ?? []);
@@ -620,10 +627,10 @@ export function App() {
    * request live and its result landing in a panel nobody is looking at.
    */
   useEffect(() => {
-    if (activePanel !== 'search' && activeRequestId) {
+    if (activePanel !== 'search') {
       cancelSearch();
     }
-  }, [activePanel, activeRequestId, cancelSearch]);
+  }, [activePanel, cancelSearch]);
 
   /*
    * Runs the check whenever the panel opens, and again whenever a new scan
@@ -746,6 +753,7 @@ export function App() {
         searching={searching}
         busy={busy}
         onSearch={handleSearch}
+        onSearchInvalidated={cancelSearch}
         onInstall={(name, version, scope, manifestPath) =>
           post({ type: 'install', name, version, scope, manifestPath })
         }

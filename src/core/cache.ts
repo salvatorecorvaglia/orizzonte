@@ -45,6 +45,7 @@ const DEFAULT_MAX_ENTRIES = 5000;
  * recency that a stored entry carries.
  */
 const MAX_PERSISTED_ENTRIES = 10_000;
+const MAX_PERSISTED_BYTES = 16 * 1024 * 1024;
 
 /**
  * How long a write waits for company before being flushed.
@@ -87,6 +88,8 @@ export class TtlCache {
 
   /** Entries written to memory and awaiting a batched flush to storage. */
   private readonly pending = new Map<string, Entry<unknown>>();
+  private persistedSizes: Map<string, number> | undefined;
+  private persistedBytes = 0;
   private flushTimer: NodeJS.Timeout | undefined;
   private inFlightFlush: Promise<void> | undefined;
 
@@ -180,7 +183,31 @@ export class TtlCache {
    * cache entry costs one extra request on the next scan regardless.
    */
   private persist(key: string, entry: Entry<unknown>): void {
-    this.pending.set(STORAGE_PREFIX + key, entry);
+    const storageKey = STORAGE_PREFIX + key;
+    if (!this.persistedSizes) {
+      this.persistedSizes = new Map();
+      for (const existing of this.storage.keys?.() ?? []) {
+        if (!existing.startsWith(STORAGE_PREFIX)) continue;
+        const size =
+          Buffer.byteLength(existing) +
+          Buffer.byteLength(JSON.stringify(this.storage.get(existing)) ?? '');
+        this.persistedSizes.set(existing, size);
+        this.persistedBytes += size;
+      }
+    }
+    const previous = this.persistedSizes.get(storageKey);
+    const size =
+      Buffer.byteLength(storageKey) + Buffer.byteLength(JSON.stringify(entry));
+    const proposedBytes = this.persistedBytes - (previous ?? 0) + size;
+    if (
+      (previous === undefined &&
+        this.persistedSizes.size >= MAX_PERSISTED_ENTRIES) ||
+      proposedBytes > MAX_PERSISTED_BYTES
+    )
+      return;
+    this.persistedSizes.set(storageKey, size);
+    this.persistedBytes = proposedBytes;
+    this.pending.set(storageKey, entry);
     this.flushTimer ??= setTimeout(() => {
       void this.flushNow();
     }, FLUSH_DELAY_MS);
@@ -285,6 +312,10 @@ export class TtlCache {
           // worth losing the rest of the sweep, or turning into an unhandled
           // rejection for `void cache.prune()` at the call site.
           return false;
+        }
+        if (!this.pending.has(storageKey)) {
+          this.persistedBytes -= this.persistedSizes?.get(storageKey) ?? 0;
+          this.persistedSizes?.delete(storageKey);
         }
         this.memory.delete(storageKey.slice(STORAGE_PREFIX.length));
         return true;

@@ -173,6 +173,7 @@ export const npmLockfile: LockfileReader = {
       all,
       importer: (importer) => {
         if (importer === '') return root;
+        if (!Object.hasOwn(lock.packages ?? {}, importer)) return undefined;
         const own = members.get(importer);
         return own ? new Map([...root, ...own]) : root;
       },

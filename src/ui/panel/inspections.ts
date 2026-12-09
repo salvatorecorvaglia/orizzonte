@@ -37,7 +37,7 @@ import {
 } from '../../core/webviewRequests.js';
 import { collectProjectDuplicates } from '../../core/workspaceInspections.js';
 import type { ProviderContext } from '../../providers/provider.js';
-import { providerFor } from '../../providers/registry.js';
+import { PROVIDERS, providerFor } from '../../providers/registry.js';
 import { mapWithConcurrency } from '../../providers/shared/concurrency.js';
 import { findSingleRepository, gitFileReader, pickRef } from '../gitDiff.js';
 
@@ -86,6 +86,34 @@ export class PanelInspections implements vscode.Disposable {
     return findDependency(this.latest(), depKey);
   }
 
+  private searchSources = new Map<string, string | undefined>();
+
+  canInstallSearchResult(
+    ecosystem: Ecosystem,
+    name: string,
+    version: string | null,
+  ): boolean {
+    const key = JSON.stringify([ecosystem, name, version]);
+    return (
+      this.searchSources.has(key) &&
+      this.searchSources.get(key) === undefined &&
+      this.ctx.registryOverride(ecosystem) === undefined
+    );
+  }
+
+  searchResultRegistry(
+    ecosystem: Ecosystem,
+    name: string,
+    version: string | null,
+  ): string | undefined {
+    const source = this.searchSources.get(
+      JSON.stringify([ecosystem, name, version]),
+    );
+    return source && this.ctx.registryOverride(ecosystem) === source
+      ? source
+      : undefined;
+  }
+
   async handleSearch(
     query: string,
     ecosystem: Ecosystem | 'all',
@@ -97,6 +125,13 @@ export class PanelInspections implements vscode.Disposable {
       this.searches.delete(id);
     }
 
+    this.searchSources.clear();
+    const registryAtSearch = new Map(
+      PROVIDERS.map((provider) => [
+        provider.id,
+        this.ctx.registryOverride(provider.id),
+      ]),
+    );
     const controller = new AbortController();
     this.searches.set(requestId, controller);
 
@@ -138,6 +173,16 @@ export class PanelInspections implements vscode.Disposable {
             message: `Could not reach ${failed.map(registryName).join(', ')}. Check your connection and try again.`,
           });
           return;
+        }
+        for (const result of results) {
+          this.searchSources.set(
+            JSON.stringify([
+              result.ecosystem,
+              result.name,
+              result.version || null,
+            ]),
+            registryAtSearch.get(result.ecosystem),
+          );
         }
         this.post({ type: 'searchResults', requestId, results, failed });
       }
@@ -209,7 +254,11 @@ export class PanelInspections implements vscode.Disposable {
         this.ctx,
         controller.signal,
       );
-      if (controller.signal.aborted) return;
+      if (
+        controller.signal.aborted ||
+        this.findDependency(depKey)?.dep !== found.dep
+      )
+        return;
       this.post({
         type: 'whyTree',
         depKey,
@@ -240,13 +289,18 @@ export class PanelInspections implements vscode.Disposable {
     this.duplicatesRequest = controller;
 
     try {
+      const snapshot = this.latest();
       const results = await collectProjectDuplicates(
-        this.latest().groups,
+        snapshot.groups,
         this.ctx,
         controller.signal,
       );
-      if (!controller.signal.aborted)
-        this.post({ type: 'duplicateVersions', requestId, results });
+      if (controller.signal.aborted) return;
+      if (this.latest() !== snapshot) {
+        this.post({ type: 'panelRequestFailed', requestId });
+        return;
+      }
+      this.post({ type: 'duplicateVersions', requestId, results });
     } catch (error) {
       if (controller.signal.aborted) return;
       // The panel has a spinner running; it needs telling, not just the banner.
@@ -272,34 +326,48 @@ export class PanelInspections implements vscode.Disposable {
     this.licenseRequest = controller;
 
     try {
-      // Keyed by ecosystem+name so a package several projects share is only
-      // ever fetched once, regardless of how many manifests declare it.
-      const unique = new Map<string, { name: string; ecosystem: Ecosystem }>();
-      for (const group of this.latest().groups) {
+      const snapshot = this.latest();
+      const unique = new Map<string, Dependency>();
+      for (const group of snapshot.groups) {
         for (const dep of group.dependencies) {
-          if (!canLookupDependency(dep, this.ctx)) continue;
-          const name = registryNameOf(dep);
-          unique.set(`${dep.ecosystem}::${name}`, {
-            name,
-            ecosystem: dep.ecosystem,
-          });
+          const key = JSON.stringify([
+            dep.ecosystem,
+            dep.source,
+            registryNameOf(dep),
+            dep.installed,
+          ]);
+          unique.set(key, dep);
         }
       }
 
       const packages: Array<{ name: string; license: string | undefined }> = [];
-      await mapWithConcurrency([...unique.values()], 6, async (entry) => {
+      await mapWithConcurrency([...unique.values()], 6, async (dep) => {
         if (controller.signal.aborted) return;
-        try {
-          const meta = await providerFor(entry.ecosystem).fetchMetadata(
-            entry.name,
-            this.ctx,
-            controller.signal,
-          );
-          packages.push({ name: entry.name, license: meta?.license });
-        } catch {
-          packages.push({ name: entry.name, license: undefined });
+        const name = registryNameOf(dep);
+        const exact =
+          dep.versionResolution?.confidence === 'exact' && dep.installed;
+        let license: string | undefined;
+        if (exact && canLookupDependency(dep, this.ctx)) {
+          try {
+            const meta = await providerFor(
+              dep.ecosystem,
+            ).fetchVersionMetadata?.(name, exact, this.ctx, controller.signal);
+            license = meta?.license;
+          } catch {
+            // Unavailable evidence stays unknown.
+          }
         }
+        packages.push({ name: exact ? `${name}@${exact}` : name, license });
       });
+
+      if (!controller.signal.aborted && this.latest() !== snapshot) {
+        this.post({
+          type: 'panelRequestFailed',
+          requestId,
+          message: 'The workspace scan changed. Refresh the license summary.',
+        });
+        return;
+      }
 
       if (controller.signal.aborted) return;
 
@@ -412,8 +480,9 @@ export class PanelInspections implements vscode.Disposable {
       const workingTree = this.lockfileScopedContext();
       const atRef = new Map<string, unknown>();
       const lockfiles = new Map<string, string | undefined>();
+      const snapshot = this.latest();
       const results = await mapWithConcurrency(
-        this.latest().groups,
+        snapshot.groups,
         LOCAL_SCAN_CONCURRENCY,
         async (group) => {
           const dir = path.dirname(group.manifestPath);
@@ -448,6 +517,10 @@ export class PanelInspections implements vscode.Disposable {
       );
 
       if (controller.signal.aborted) return;
+      if (this.latest() !== snapshot) {
+        this.post({ type: 'panelRequestFailed', requestId });
+        return;
+      }
       this.post({
         type: 'dependencyDiff',
         requestId,
