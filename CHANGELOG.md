@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Keep row actions in view in narrow webviews and use host-reported mutation capabilities to disable unsupported actions.
 - Install Chromium in CI using the Playwright version resolved by the pnpm lockfile.
 - Bound registry response reads and persistent cache writes by size.
+- Update VS Code type definitions to `1.146.0`, TanStack Virtual to `3.14.33`, Biome to `2.6.10`, Playwright to `1.65.2`, and Vite to `8.4.2`.
 
 ### Fixed
 
