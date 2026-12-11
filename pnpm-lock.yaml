@@ -259,9 +259,6 @@ importers:
       '@vscode/test-cli':
         specifier: ^0.0.16
         version: 0.0.16
-      '@vscode/test-electron':
-        specifier: ^3.1.0
-        version: 3.1.0(supports-color@8.1.1)
       '@vscode/vsce':
         specifier: ^4.1.1
         version: 4.1.1(supports-color@8.1.1)
