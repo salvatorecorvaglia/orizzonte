@@ -6,8 +6,8 @@
     <filter id="glow" x="-100%" y="-100%" width="300%" height="300%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="11"/></filter>
     <radialGradient id="shade"><stop offset=".35" stop-color="#101325" stop-opacity="0"/><stop offset="1" stop-color="#101325" stop-opacity=".13"/></radialGradient>
   </defs>
-  <rect width="1024" height="1024" fill="url(#background)"/>
-  <rect width="1024" height="1024" fill="url(#shade)"/>
+  <rect width="1024" height="1024" rx="200" fill="url(#background)"/>
+  <rect width="1024" height="1024" rx="200" fill="url(#shade)"/>
   <g fill="none" stroke="url(#network)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" opacity=".96">
     <path d="M196 512 Q280 407 393 347 Q512 299 631 347 Q748 406 828 512 Q747 615 631 677 Q512 725 393 677 Q277 626 196 512"/>
     <path d="M393 347 L297 512 L393 677"/>
