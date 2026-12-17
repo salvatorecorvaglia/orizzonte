@@ -2,6 +2,21 @@
   <img src="assets/orizzonte.png" alt="Orizzonte logo" width="96" height="96">
 </p>
 
+<p align="center">
+  <a href="https://github.com/salvatorecorvaglia/orizzonte/releases/latest"><img src="https://img.shields.io/github/v/release/salvatorecorvaglia/orizzonte?label=release&style=flat-square&labelColor=14161b&color=397dbf" alt="Release"></a>
+  <a href="https://open-vsx.org/extension/orizzonte/orizzonte-vscode"><img src="https://img.shields.io/open-vsx/dt/orizzonte/orizzonte-vscode?label=downloads&style=flat-square&labelColor=14161b&color=449160" alt="Downloads"></a>
+  <a href="https://github.com/salvatorecorvaglia/orizzonte"><img src="https://img.shields.io/github/stars/salvatorecorvaglia/orizzonte?label=stars&logo=github&logoColor=white&style=flat-square&labelColor=14161b&color=af7928" alt="Stars"></a>
+  <a href="https://github.com/salvatorecorvaglia/orizzonte/commits/main"><img src="https://img.shields.io/github/last-commit/salvatorecorvaglia/orizzonte?label=last%20commit&style=flat-square&labelColor=14161b&color=c3437b" alt="Last commit"></a>
+  <a href="https://github.com/salvatorecorvaglia/orizzonte/blob/main/LICENSE"><img src="https://img.shields.io/github/license/salvatorecorvaglia/orizzonte?label=license&style=flat-square&labelColor=14161b&color=6850d8" alt="License"></a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/VS%20Code-1.107%2B-397dbf?style=flat-square&labelColor=14161b&logo=visualstudiocode&logoColor=white" alt="VS Code 1.107+">
+  <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-c3437b?style=flat-square&labelColor=14161b" alt="Platform Windows | macOS | Linux">
+  <img src="https://img.shields.io/badge/Registry-VS%20Code%20%7C%20Open%20VSX-af7928?style=flat-square&labelColor=14161b" alt="Registry VS Code | Open VSX">
+  <img src="https://img.shields.io/badge/built%20with-TypeScript%20%C2%B7%20React%20%C2%B7%20Vite-6850d8?style=flat-square&labelColor=14161b" alt="Built with TypeScript · React · Vite">
+</p>
+
 # Orizzonte
 
 **Universal Visual Package Manager for Visual Studio Code**
@@ -52,7 +67,8 @@
 ## Getting Started 🚀
 
 ### Installation
-- **Open VSX**: Install from the [Open VSX Registry](https://open-vsx.org/extension/orizzonte/orizzonte-vscode) or search `Orizzonte` in VS Code / VSCodium / Gitpod.
+- **VS Code Marketplace**: Install from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=orizzonte.orizzonte-vscode) or search `Orizzonte` in VS Code.
+- **Open VSX**: Install from the [Open VSX Registry](https://open-vsx.org/extension/orizzonte/orizzonte-vscode) or search `Orizzonte` in VSCodium / Gitpod.
 - **GitHub Release**: Download the compiled `.vsix` from [GitHub Releases](https://github.com/salvatorecorvaglia/orizzonte/releases) and run **`Extensions: Install from VSIX...`**.
 
 1. Open any project or workspace containing supported manifest files in VS Code.
