@@ -16,9 +16,15 @@ coverage/
 .vitest/
 test-results/
 playwright-report/
+blob-report/
+playwright/.cache/
 .biome_cache/
 .vite/
-.tsbuildinfo
+*.tsbuildinfo
+
+# Local runtime & deployment state
+/state/
+.update-state/
 
 # Logs
 *.log
@@ -68,6 +74,8 @@ claude-settings.json
 .antigravitycli/
 .copilot/
 .codex/
+.agents/
+.opencode/
 .cagent/
 .cursor/
 .windsurf/
