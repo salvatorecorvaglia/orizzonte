@@ -18,8 +18,7 @@ import type { Ecosystem } from './types.js';
  * settings.json and everywhere else Orizzonte's own state might land.
  */
 export type RegistryOverrideValue =
-  | string
-  | { url: string; tokenEnvVar?: string };
+  string | { url: string; tokenEnvVar?: string };
 
 function overrideFor(
   overrides: Record<string, RegistryOverrideValue>,

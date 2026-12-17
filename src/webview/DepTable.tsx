@@ -57,12 +57,7 @@ import { formatBytes, GROUP_HEADER_HEIGHT, ROW_HEIGHT } from './format.js';
 import { Icon } from './Icon.js';
 
 export type SortKey =
-  | 'name'
-  | 'scope'
-  | 'current'
-  | 'latest'
-  | 'size'
-  | 'status';
+  'name' | 'scope' | 'current' | 'latest' | 'size' | 'status';
 export interface SortState {
   key: SortKey;
   direction: 'asc' | 'desc';

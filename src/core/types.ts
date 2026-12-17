@@ -6,13 +6,7 @@
  */
 
 export type Ecosystem =
-  | 'node'
-  | 'python'
-  | 'cargo'
-  | 'golang'
-  | 'composer'
-  | 'maven'
-  | 'gradle';
+  'node' | 'python' | 'cargo' | 'golang' | 'composer' | 'maven' | 'gradle';
 
 /** The package manager actually driving a given manifest. */
 export type ToolchainId =
@@ -75,12 +69,7 @@ export interface DependencyGroup {
 
 /** How far behind a dependency is. `none` means it is current. */
 export type UpdateKind =
-  | 'none'
-  | 'patch'
-  | 'minor'
-  | 'major'
-  | 'release'
-  | 'unknown';
+  'none' | 'patch' | 'minor' | 'major' | 'release' | 'unknown';
 
 export type Severity = 'low' | 'moderate' | 'high' | 'critical';
 

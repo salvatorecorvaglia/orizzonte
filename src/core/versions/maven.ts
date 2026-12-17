@@ -28,8 +28,7 @@ const QUALIFIER_ORDER: Record<string, number> = {
 };
 
 type Item =
-  | { kind: 'number'; value: number }
-  | { kind: 'qualifier'; value: string };
+  { kind: 'number'; value: number } | { kind: 'qualifier'; value: string };
 
 function tokenize(version: string): Item[] {
   const items: Item[] = [];

@@ -46,8 +46,7 @@ async function getGitApi(): Promise<GitApi | undefined> {
 }
 
 export type RepositoryLookup =
-  | { ok: true; repository: GitRepository }
-  | { ok: false; message: string };
+  { ok: true; repository: GitRepository } | { ok: false; message: string };
 
 /**
  * The workspace's one Git repository, or an explanatory message when there

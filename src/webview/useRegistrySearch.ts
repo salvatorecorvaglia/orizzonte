@@ -12,9 +12,7 @@ interface SearchState {
   activeId?: string;
 }
 type Action =
-  | Response
-  | { type: 'start'; requestId: string }
-  | { type: 'cancel' };
+  Response | { type: 'start'; requestId: string } | { type: 'cancel' };
 
 function reduce(state: SearchState, action: Action): SearchState {
   switch (action.type) {
