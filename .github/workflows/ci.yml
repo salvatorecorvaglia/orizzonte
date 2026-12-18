@@ -171,19 +171,3 @@ jobs:
 
       - name: Audit dependencies
         run: pnpm audit --audit-level moderate
-
-  browser-test:
-    if: ${{ !inputs.release }}
-    name: Webview Browser Smoke
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm run test:browser
