@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add a GitHub Pages site with a preview of dependency management across
+  multiple ecosystems.
+
+### Changed
+
+- Update the extension logo and exclude the website from the VSIX package.
+- Align `@types/vscode` with the minimum supported VS Code version, `1.107.0`.
+
 ## [1.4.0] - 2026-12-19
 
 ### Added
