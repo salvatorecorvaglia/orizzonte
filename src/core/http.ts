@@ -565,7 +565,7 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
  * Combines the caller's cancellation with this request's own timeout.
  *
  * This used to carry a hand-rolled fallback for hosts without
- * `AbortSignal.any`. It was unreachable — `engines.node` requires 22.13, and
+ * `AbortSignal.any`. It was unreachable — `engines.node` requires 24.15, and
  * the API has existed since Node 20 — and it leaked: it detached its listeners
  * only when something aborted, so a request that simply *succeeded* left one
  * listener behind on the caller's signal. That signal covers a whole scan, so

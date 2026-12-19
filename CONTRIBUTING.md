@@ -4,15 +4,6 @@ Thank you for your interest in contributing to **Orizzonte**! We welcome contrib
 
 ---
 
-## 🛠️ Prerequisites
-
-Before you start, ensure you have the following installed on your system:
-
-- **Node.js**: `v22.13.0` or higher
-- **VS Code**: `v1.107.0` or higher (Orizzonte requires VS Code 1.107+ APIs)
-
----
-
 ## 🏗️ Architecture Overview
 
 Orizzonte is structured as a VS Code extension with a dual-layer architecture:
