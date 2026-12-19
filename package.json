@@ -3,7 +3,7 @@
   "displayName": "Orizzonte - Universal Visual Package Manager",
   "description": "Universal Visual Package Manager for Visual Studio Code",
   "icon": "resources/orizzonte-logo.png",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "packageManager": "pnpm@12.23.0",
   "publisher": "orizzonte",
   "license": "MIT",

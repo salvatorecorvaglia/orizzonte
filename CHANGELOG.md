@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-19
+
 ### Added
 
 - Show persistent status when manifest discovery reaches a limit, files cannot be read, or registry data is unavailable. Include those states in exported reports.
@@ -18,7 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Keep row actions in view in narrow webviews and use host-reported mutation capabilities to disable unsupported actions.
 - Install Chromium in CI using the Playwright version resolved by the pnpm lockfile.
 - Bound registry response reads and persistent cache writes by size.
-- Update the extension logo assets.
+- Update the extension logo assets and move them into `resources/`, updating
+  the extension icon, README image, and packaging ignore rules.
+- Expand `.gitignore` to exclude local runtime and deployment state, Playwright
+  blob reports and caches, and agent tooling directories.
 - Update VS Code type definitions to `1.150.0`, TanStack Virtual to `3.15.3`, Biome to `2.6.11`, Playwright to `1.66.0`, and Vite to `8.4.4`.
 - Require successful CI for the tagged commit before building release artifacts, and skip ordinary CI jobs during release builds.
 
