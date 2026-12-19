@@ -35,3 +35,4 @@ test-results/**
 
 # Development benchmarks are not runtime extension resources.
 scripts/**
+docs/**
