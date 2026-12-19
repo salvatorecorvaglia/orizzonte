@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orizzonte — Visual package manager for VS Code</title>
+<meta name="description" content="Review dependency updates, check advisories and compare lockfiles in VS Code across Node.js, Python, Rust, Go, PHP and Java or Kotlin projects.">
+<link rel="icon" href="orizzonte-logo.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <strong><img src="orizzonte-logo.svg" width="44" height="44" alt="">Orizzonte</strong>
+  <nav>
+    <a href="https://github.com/salvatorecorvaglia/orizzonte#readme">Docs</a>
+    <a href="https://github.com/salvatorecorvaglia/orizzonte/releases">Releases</a>
+    <a href="https://github.com/salvatorecorvaglia/orizzonte">GitHub ↗</a>
+  </nav>
+</header>
+<main>
+<section>
+  <div>
+    <small>VS Code extension · 1.107+</small>
+    <h1>Orizzonte</h1>
+    <h2>Manage dependencies without leaving VS Code.</h2>
+    <p>Find packages, review updates and check advisories across six ecosystems in one panel.</p>
+    <a class="start" href="https://marketplace.visualstudio.com/items?itemName=orizzonte.orizzonte-vscode">Install for VS Code ↗</a>
+    <a class="alt" href="https://open-vsx.org/extension/orizzonte/orizzonte-vscode">Open VSX ↗</a>
+  </div>
+  <figure>
+    <figcaption>Dependencies <span>Sample workspace</span></figcaption>
+    <div class="controls">
+      <select aria-label="Ecosystem">
+        <option>Node.js</option><option>Python</option><option>Rust</option>
+        <option>Go</option><option>PHP</option><option>Java / Kotlin</option>
+      </select>
+      <label><input type="checkbox"> Updates only</label>
+    </div>
+    <div id="manifest"></div>
+    <table>
+      <thead><tr><th>Package</th><th>Current</th><th>Latest</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <output></output>
+  </figure>
+</section>
+<div class="features">
+  <article><small>01 / Inspect</small><h3>Trace a dependency</h3>Follow the chain of packages that brought a library into your project and spot duplicate versions.</article>
+  <article><small>02 / Review</small><h3>Check before updating</h3>See known OSV advisories and available updates directly above dependencies in your manifest.</article>
+  <article><small>03 / Compare</small><h3>Review a branch</h3>Compare lockfiles with a Git ref to see which packages changed versions, appeared or disappeared.</article>
+</div>
+</main>
+<footer>Orizzonte · MIT License <a href="https://github.com/salvatorecorvaglia/orizzonte#installation">Installation guide ↗</a></footer>
+<script>
+const samples = [
+  ['package.json','react','vite','zod','eslint'],
+  ['pyproject.toml','httpx','ruff','rich','pytest'],
+  ['Cargo.toml','serde','tokio','clap','rand'],
+  ['go.mod','gin','cobra','chi','uuid'],
+  ['composer.json','monolog','guzzle','phpunit','twig'],
+  ['pom.xml','junit','jackson','guava','slf4j']
+]
+const versions = [['2.1.0','2.3.0'],['1.4.2','1.4.2'],['3.0.1','4.0.0'],['1.8.0','1.8.2']]
+const ecosystem = document.querySelector('select')
+const filter = document.querySelector('input')
+function render() {
+  const [file,...names] = samples[ecosystem.selectedIndex]
+  document.querySelector('#manifest').textContent = file
+  const body = document.querySelector('tbody')
+  body.replaceChildren()
+  names.forEach((name,index) => {
+    const [current,latest] = versions[index]
+    if (filter.checked && current === latest) return
+    const row = body.insertRow()
+    for (const value of [name,current,latest]) row.insertCell().textContent = value
+    if (latest !== current) row.className = 'update'
+  })
+  document.querySelector('output').textContent = body.rows.length + ' shown · 3 updates · Illustrative versions'
+}
+ecosystem.onchange = filter.onchange = render
+render()
+</script>
+</body>
+</html>
