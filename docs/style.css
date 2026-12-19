@@ -1,50 +1,235 @@
-html { background:#0d0e1b radial-gradient(ellipse at 74% 30%,#331d68,transparent 48%) no-repeat; color:#f6f5ff }
-body { margin:auto; width:min(90%,1120px); font:16px/1.6 system-ui,sans-serif }
-header,nav,strong,figcaption,.controls,footer { display:flex; align-items:center; justify-content:space-between; gap:12px }
-header,footer { padding:24px 0 }
-header,section,figcaption,td,th { border-bottom:1px solid #343249 }
-strong { font-size:21px; letter-spacing:-.04em }
-img { border-radius:11px }
-nav { gap:clamp(12px,3vw,36px); font-size:15px }
-a { color:inherit; text-decoration:none }
-a:hover { text-decoration:underline }
-section { display:grid; grid-template-columns:44% 51%; gap:5%; align-items:center; padding:86px 0 }
-small,table,#manifest,output { font:14px/1.6 ui-monospace,Menlo,monospace }
-small,.update td:last-child { color:#86e5fc }
-small { text-transform:uppercase; letter-spacing:.11em; font-size:12px }
-h1 { font-size:clamp(64px,8vw,100px); letter-spacing:-.075em; margin:14px 0 24px; line-height:1 }
-h2 { font-size:clamp(26px,2.5vw,36px); line-height:1.15; letter-spacing:-.045em; margin:12px 0 }
-p,footer,figcaption span,th,article,output { color:#bbbcd4 }
-p { font-size:19px; max-width:450px }
-.start,.alt { display:inline-block; margin:12px 16px 0 0; font-weight:650 }
-.start { background:linear-gradient(110deg,#94ecff,#cfabff); color:#101225; padding:13px 20px; border-radius:9px }
-figure { margin:0; padding:6%; box-shadow:0 20px 70px #08071880; background:#141528; border:1px solid #545078; border-radius:18px }
-figcaption { padding-bottom:16px; font-weight:650 }
-figcaption span,label { font-size:14px; font-weight:400 }
-.controls { margin:20px 0 }
-select { padding:9px; background:#232641; border:1px solid #494b72; border-radius:7px; color:white; font:inherit }
-select,label,input { cursor:pointer }
-input { accent-color:#bca2ff }
-#manifest { color:#cca9ff }
-table { width:100%; border-collapse:collapse; margin:8px 0 18px; text-align:left }
-td,th { padding:8px 0 }
-td:last-child,th:last-child { text-align:right }
-output { font-size:12px }
-.features { display:grid; grid-template-columns:repeat(3,1fr); gap:5%; padding:48px 0 }
-h3 { color:white; margin:10px 0; font-size:21px; letter-spacing:-.03em }
-footer { border-top:1px solid #343249; font-size:14px }
-@media(max-width:940px){
- body { max-width:590px }
- section,.features { grid-template-columns:100%; gap:40px; padding:52px 0 }
+html {
+  background: #0d0e1b
+    radial-gradient(ellipse at 74% 30%, #331d68, transparent 48%) no-repeat;
+  color: #f6f5ff;
 }
-@media(max-width:500px){
- strong { font-size:15px; gap:4px }
- img { width:28px; height:28px }
- nav { font-size:12px; gap:9px }
- figure,table,select,label,figcaption span,footer { font-size:12px }
- output { font-size:10px }
- select { padding:6px }
- p { font-size:17px }
- .start,.alt { font-size:14px; margin-right:6px }
- .start { padding:12px }
+body {
+  margin: auto;
+  width: min(90%, 1120px);
+  font:
+    16px / 1.6 system-ui,
+    sans-serif;
+}
+header,
+nav,
+strong,
+figcaption,
+.controls,
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+header,
+footer {
+  padding: 24px 0;
+}
+header,
+section,
+figcaption,
+td,
+th {
+  border-bottom: 1px solid #343249;
+}
+strong {
+  font-size: 21px;
+  letter-spacing: -0.04em;
+}
+img {
+  border-radius: 11px;
+}
+nav {
+  gap: clamp(12px, 3vw, 36px);
+  font-size: 15px;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+section {
+  display: grid;
+  grid-template-columns: 44% 51%;
+  gap: 5%;
+  align-items: center;
+  padding: 86px 0;
+}
+small,
+table,
+#manifest,
+output {
+  font:
+    14px / 1.6 ui-monospace,
+    Menlo,
+    monospace;
+}
+small,
+.update td:last-child {
+  color: #86e5fc;
+}
+small {
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  font-size: 12px;
+}
+h1 {
+  font-size: clamp(64px, 8vw, 100px);
+  letter-spacing: -0.075em;
+  margin: 14px 0 24px;
+  line-height: 1;
+}
+h2 {
+  font-size: clamp(26px, 2.5vw, 36px);
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+  margin: 12px 0;
+}
+p,
+footer,
+figcaption span,
+th,
+article,
+output {
+  color: #bbbcd4;
+}
+p {
+  font-size: 19px;
+  max-width: 450px;
+}
+.start,
+.alt {
+  display: inline-block;
+  margin: 12px 16px 0 0;
+  font-weight: 650;
+}
+.start {
+  background: linear-gradient(110deg, #94ecff, #cfabff);
+  color: #101225;
+  padding: 13px 20px;
+  border-radius: 9px;
+}
+figure {
+  margin: 0;
+  padding: 6%;
+  box-shadow: 0 20px 70px #08071880;
+  background: #141528;
+  border: 1px solid #545078;
+  border-radius: 18px;
+}
+figcaption {
+  padding-bottom: 16px;
+  font-weight: 650;
+}
+figcaption span,
+label {
+  font-size: 14px;
+  font-weight: 400;
+}
+.controls {
+  margin: 20px 0;
+}
+select {
+  padding: 9px;
+  background: #232641;
+  border: 1px solid #494b72;
+  border-radius: 7px;
+  color: white;
+  font: inherit;
+}
+select,
+label,
+input {
+  cursor: pointer;
+}
+input {
+  accent-color: #bca2ff;
+}
+#manifest {
+  color: #cca9ff;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0 18px;
+  text-align: left;
+}
+td,
+th {
+  padding: 8px 0;
+}
+td:last-child,
+th:last-child {
+  text-align: right;
+}
+output {
+  font-size: 12px;
+}
+.features {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5%;
+  padding: 48px 0;
+}
+h3 {
+  color: white;
+  margin: 10px 0;
+  font-size: 21px;
+  letter-spacing: -0.03em;
+}
+footer {
+  border-top: 1px solid #343249;
+  font-size: 14px;
+}
+@media (max-width: 940px) {
+  body {
+    max-width: 590px;
+  }
+  section,
+  .features {
+    grid-template-columns: 100%;
+    gap: 40px;
+    padding: 52px 0;
+  }
+}
+@media (max-width: 500px) {
+  strong {
+    font-size: 15px;
+    gap: 4px;
+  }
+  img {
+    width: 28px;
+    height: 28px;
+  }
+  nav {
+    font-size: 12px;
+    gap: 9px;
+  }
+  figure,
+  table,
+  select,
+  label,
+  figcaption span,
+  footer {
+    font-size: 12px;
+  }
+  output {
+    font-size: 10px;
+  }
+  select {
+    padding: 6px;
+  }
+  p {
+    font-size: 17px;
+  }
+  .start,
+  .alt {
+    font-size: 14px;
+    margin-right: 6px;
+  }
+  .start {
+    padding: 12px;
+  }
 }
