@@ -273,16 +273,3 @@ export function globMatchesPath(
 
   return regex.test(normalisedPath);
 }
-
-/** Human label for an ecosystem's workspace concept, used in the UI. */
-export function workspaceTermFor(ecosystem: Ecosystem): string {
-  switch (ecosystem) {
-    case 'maven':
-    case 'gradle':
-      return 'module';
-    case 'golang':
-      return 'go.work';
-    default:
-      return 'workspace';
-  }
-}
