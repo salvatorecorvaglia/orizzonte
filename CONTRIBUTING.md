@@ -26,6 +26,8 @@ A few rules the webview is written to. They are easy to break by accident and ch
 
 ## Getting Started 🚀
 
+### Setup Instructions
+
 1. **Fork and clone the repository**:
    ```bash
    git clone https://github.com/salvatorecorvaglia/orizzonte.git

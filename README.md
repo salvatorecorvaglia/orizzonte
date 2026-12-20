@@ -67,6 +67,7 @@
 ## Getting Started 🚀
 
 ### Installation
+
 - **VS Code Marketplace**: Install from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=orizzonte.orizzonte-vscode) or search `Orizzonte` in VS Code.
 - **Open VSX**: Install from the [Open VSX Registry](https://open-vsx.org/extension/orizzonte/orizzonte-vscode) or search `Orizzonte` in VSCodium / Gitpod.
 - **GitHub Release**: Download the compiled `.vsix` from [GitHub Releases](https://github.com/salvatorecorvaglia/orizzonte/releases) and run **`Extensions: Install from VSIX...`**.
