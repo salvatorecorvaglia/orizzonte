@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Require Node.js `24.15.0` or later for the extension development environment.
+- Update TypeScript to `7.1.2` and Playwright to `1.66.1`.
+- Deploy the GitHub Pages site from `site/` with GitHub Actions.
 - Update the extension logo and exclude the website from the VSIX package.
 - Align `@types/vscode` with the minimum supported VS Code version, `1.107.0`.
 
