@@ -77,7 +77,6 @@ jobs:
             runner: ubuntu-24.04
           - os: windows-latest
             runner: windows-latest
-          # Keep the check name stable while avoiding constrained arm64 macOS runners.
           - os: macos-latest
             runner: macos-15-intel
     steps:
@@ -117,7 +116,6 @@ jobs:
             runner: ubuntu-24.04
           - os: windows-latest
             runner: windows-latest
-          # Keep the check name stable while avoiding constrained arm64 macOS runners.
           - os: macos-latest
             runner: macos-15-intel
     steps:
