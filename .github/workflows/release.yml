@@ -33,6 +33,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
       - name: Validate tag format and version match
         run: |
           if [[ "$GITHUB_REF" != refs/tags/v* ]]; then
@@ -57,6 +60,20 @@ jobs:
         run: |
           set -euo pipefail
           commit=$(git rev-parse 'HEAD^{commit}')
+
+          # CI skips markdown-only pushes (paths-ignore: '**.md'), so a tag on a
+          # changelog-only commit has no CI run of its own. Accept the latest CI
+          # run on this branch whose commit is an ancestor and differs only in docs.
+          docs_only_since() {
+            local sha="$1" file
+            git merge-base --is-ancestor "$sha" "$commit" || return 1
+            [[ "$sha" != "$commit" ]] || return 1
+            while IFS= read -r -d '' file; do
+              [[ "$file" == *.md ]] || return 1
+            done < <(git diff --name-only -z "$sha" "$commit")
+          }
+
+          result="missing"
           for attempt in {1..60}; do
             runs=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
               -f "branch=$CI_BRANCH" -f "head_sha=$commit" -f per_page=100)
@@ -82,6 +99,29 @@ jobs:
             esac
             if (( attempt < 60 )); then sleep 30; fi
           done
+
+          if [[ "$result" == "missing" ]]; then
+            runs=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+              -f "branch=$CI_BRANCH" -f per_page=100)
+            candidates=$(jq -r --arg branch "$CI_BRANCH" --arg repo "$GITHUB_REPOSITORY" '
+              [.workflow_runs[] | select(
+                .head_branch == $branch and
+                .head_repository.full_name == $repo and
+                (.event == "push" or .event == "workflow_dispatch") and
+                .status == "completed" and .conclusion == "success"
+              )] | sort_by(.run_number) | reverse |
+              .[] | [.head_sha, .html_url] | @tsv
+            ' <<< "$runs")
+            while IFS=$'\t' read -r sha url; do
+              [[ -n "$sha" ]] || continue
+              git cat-file -e "$sha^{commit}" 2>/dev/null || continue
+              if docs_only_since "$sha"; then
+                echo "Verified CI for $commit: $url (docs-only changes since $sha)"
+                exit 0
+              fi
+            done <<< "$candidates"
+          fi
+
           echo "::error::Successful CI is required for $commit on $CI_BRANCH (latest status: $result)."
           exit 1
 
