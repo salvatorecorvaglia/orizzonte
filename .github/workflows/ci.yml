@@ -67,12 +67,19 @@ jobs:
   test:
     if: ${{ !inputs.release }}
     name: Unit Tests (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-latest, macos-latest]
+        include:
+          - os: ubuntu-24.04
+            runner: ubuntu-24.04
+          - os: windows-latest
+            runner: windows-latest
+          # Keep the check name stable while avoiding constrained arm64 macOS runners.
+          - os: macos-latest
+            runner: macos-15-intel
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -100,12 +107,19 @@ jobs:
   integration-test:
     if: ${{ !inputs.release }}
     name: Integration Tests (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-latest, macos-latest]
+        include:
+          - os: ubuntu-24.04
+            runner: ubuntu-24.04
+          - os: windows-latest
+            runner: windows-latest
+          # Keep the check name stable while avoiding constrained arm64 macOS runners.
+          - os: macos-latest
+            runner: macos-15-intel
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7

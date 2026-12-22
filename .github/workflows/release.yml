@@ -61,9 +61,6 @@ jobs:
           set -euo pipefail
           commit=$(git rev-parse 'HEAD^{commit}')
 
-          # CI skips markdown-only pushes (paths-ignore: '**.md'), so a tag on a
-          # changelog-only commit has no CI run of its own. Accept the latest CI
-          # run on this branch whose commit is an ancestor and differs only in docs.
           docs_only_since() {
             local sha="$1" file
             git merge-base --is-ancestor "$sha" "$commit" || return 1
