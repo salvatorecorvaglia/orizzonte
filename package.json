@@ -4,7 +4,7 @@
   "description": "Universal Visual Package Manager for Visual Studio Code",
   "icon": "resources/orizzonte-logo.png",
   "version": "1.4.1",
-  "packageManager": "pnpm@12.23.0",
+  "packageManager": "pnpm@12.31.0",
   "publisher": "orizzonte",
   "license": "MIT",
   "author": "Salvatore Corvaglia",
