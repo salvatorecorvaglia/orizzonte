@@ -12,7 +12,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Pin `@types/vscode` to `1.150.0` to match the minimum supported VS Code
   version.
 - Run macOS CI tests on Intel runners.
-- Update pnpm to `12.31.0` and Biome to `2.6.12`.
+- Update `ignore` to `7.0.19`, `@tanstack/react-virtual` to `3.15.7`, and
+  `ovsx` to `1.5.1`.
+- Update pnpm to `12.31.0` and Biome to `2.6.12`, and add the Biome schema
+  reference to `biome.json`.
+- Configure Dependabot cooldowns, grouped minor and patch updates, and scoped
+  commit messages.
+- Fail release publication when `CHANGELOG.md` has no section for the release
+  tag.
 
 ## [1.4.1] - 2026-12-22
 
